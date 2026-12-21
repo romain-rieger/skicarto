@@ -27,3 +27,11 @@ describe("note des prévisions de neige", () => {
     expect(TEXTES.en.notePrevisions("3,306", "1,124")).toContain("in bold: 5 cm or more");
   });
 });
+
+describe("note des prix publiés par SkiRadar", () => {
+  it("donne l'origine du prix et la saison, ou signale une saison absente", () => {
+    expect(TEXTES.fr.notePrixSkiradar(null, "anmsm", null)).toContain("saison non précisée");
+    expect(TEXTES.fr.notePrixSkiradar("La Plagne", "site-officiel", "2025-2026")).toContain("saison 2025-2026");
+    expect(TEXTES.en.notePrixSkiradar(null, "anmsm", null)).toContain("season not stated");
+  });
+});

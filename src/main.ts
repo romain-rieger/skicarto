@@ -1,5 +1,6 @@
 import * as maplibregl from "maplibre-gl";
 import type { MapGeoJSONFeature, MapMouseEvent } from "maplibre-gl";
+import type * as GeoJSON from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 // Fichier du « worker » MapLibre (calculs en arrière-plan) : déclaré explicitement
 // pour que Vite le copie dans la version publiée.
@@ -18,8 +19,12 @@ import {
   echapper,
   formaterEuros,
   lienSur,
+  expressionRayon,
   partOuverte,
   pistesOuvertes,
+  prixAffiches,
+  rechercherStations,
+  stationsVisibles,
   type Couleur,
   type Direct,
   type Officiel,
@@ -42,6 +47,9 @@ interface Station {
   pistesOsm: Record<Couleur, number>;
   officiel: Officiel | null;
   vue: { centre: [number, number]; cap: number } | null;
+  bbox: [number, number, number, number]; // cadre du domaine : ouest, sud, est, nord
+  relie: { nom: string; km: number } | null; // grand domaine auquel la station est reliée
+  skiradar: string | null;
 }
 
 // Tableaux annuels (donnees/*.csv) : prix des forfaits et chiffres annoncés par la station.
@@ -107,9 +115,10 @@ const tuilesIGN = (couche: string, format: string, grille = "PM") =>
 
 const carte = new maplibregl.Map({
   container: "carte",
-  center: [6.12, 45.06],
-  zoom: 10,
-  minZoom: 6,
+  // Vue de départ sur les massifs français ; recadrée sur les stations dès leur chargement.
+  center: [3.9, 45.3],
+  zoom: 4.8,
+  minZoom: 4, // toute la France tient sur un écran de téléphone vers le zoom 4,3
   maxZoom: 17,
   maxPitch: 75,
   attributionControl: { compact: true },
@@ -188,14 +197,16 @@ const couleurPiste: maplibregl.ExpressionSpecification = [
 async function chargerDonnees() {
   const attribution =
     '<a href="https://openskimap.org" target="_blank" rel="noopener">OpenSkiMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-  carte.addSource("pistes", { type: "geojson", data: `${BASE}data/pistes.geojson`, attribution });
-  carte.addSource("remontees", { type: "geojson", data: `${BASE}data/remontees.geojson` });
+  const vide: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+  carte.addSource("pistes", { type: "geojson", data: vide, attribution });
+  carte.addSource("remontees", { type: "geojson", data: vide });
 
   const reponse = await fetch(`${BASE}data/stations.geojson`);
   if (!reponse.ok) throw new Error(`stations.geojson : ${reponse.status}`);
   const geo = await reponse.json();
   stations = geo.features.map((f: { properties: Station }) => f.properties);
-  carte.addSource("stations", { type: "geojson", data: geo });
+  // Au zoom éloigné, les stations proches se regroupent en une pastille qui donne leur nombre.
+  carte.addSource("stations", { type: "geojson", data: geo, cluster: true, clusterMaxZoom: 7, clusterRadius: 38 });
 
   // Le point de la station disparaît quand les pistes deviennent visibles.
   const masquerEnDetail: maplibregl.ExpressionSpecification = ["step", ["zoom"], 1, ZOOM_DETAIL - 1, 0];
@@ -270,11 +281,33 @@ async function chargerDonnees() {
     paint: { "text-color": "#FFFFFF", "text-halo-color": couleurPiste, "text-halo-width": 2.2 },
   });
   carte.addLayer({
+    id: "stations-groupe",
+    type: "circle",
+    source: "stations",
+    filter: ["has", "point_count"],
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["get", "point_count"], 2, 13, 10, 17, 40, 24],
+      "circle-color": "#FFFFFF",
+      "circle-stroke-color": "#1F2A36",
+      "circle-stroke-width": 2.5,
+    },
+  });
+  carte.addLayer({
+    id: "stations-groupe-nombre",
+    type: "symbol",
+    source: "stations",
+    filter: ["has", "point_count"],
+    layout: { "text-field": ["get", "point_count"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-allow-overlap": true },
+    paint: { "text-color": "#1F2A36" },
+  });
+  // Point de la station : sa taille suit les km de pistes, du petit téléski au grand domaine.
+  carte.addLayer({
     id: "stations-point",
     type: "circle",
     source: "stations",
+    filter: ["!", ["has", "point_count"]],
     paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 6, ZOOM_DETAIL, 9],
+      "circle-radius": expressionRayon() as maplibregl.ExpressionSpecification,
       "circle-color": "#1F2A36",
       "circle-stroke-color": "#FFFFFF",
       "circle-stroke-width": 2.5,
@@ -282,20 +315,58 @@ async function chargerDonnees() {
       "circle-stroke-opacity": masquerEnDetail,
     },
   });
+  // Noms : les grands domaines d'abord ; les petites stations apparaissent en zoomant.
+  const nomSiAuMoins = (km: number): maplibregl.ExpressionSpecification => ["case", [">=", ["get", "kmTotal"], km], ["get", "nom"], ""];
   carte.addLayer({
     id: "stations-nom",
     type: "symbol",
     source: "stations",
+    filter: ["!", ["has", "point_count"]],
     layout: {
-      "text-field": ["get", "nom"],
+      "text-field": ["step", ["zoom"], nomSiAuMoins(60), 8, nomSiAuMoins(20), 9, nomSiAuMoins(5), 10, ["get", "nom"]],
+      "symbol-sort-key": ["-", 0, ["get", "kmTotal"]],
       "text-font": ["Noto Sans Bold"],
       "text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 13, 15],
-      "text-offset": [0, 1.1],
+      "text-radial-offset": 0.9,
       "text-anchor": "top",
       "text-max-width": 9,
     },
     paint: { "text-color": "#1F2A36", "text-halo-color": "#FFFFFF", "text-halo-width": 2 },
   });
+}
+
+// Pistes et remontées : un fichier par station, chargé quand la carte montre son domaine.
+const ZOOM_CHARGEMENT = ZOOM_DETAIL - 1.5;
+const domainesCharges = new Map<string, Promise<void>>();
+const objetsPistes: GeoJSON.Feature[] = [];
+const objetsRemontees: GeoJSON.Feature[] = [];
+
+function chargerDomaine(s: Station): Promise<void> {
+  const deja = domainesCharges.get(s.slug);
+  if (deja) return deja;
+  const promesse = fetch(`${BASE}data/domaines/${s.slug}.json`)
+    .then((r) => {
+      if (!r.ok) throw new Error(`${s.slug} : ${r.status}`);
+      return r.json();
+    })
+    .then((d: { pistes: GeoJSON.FeatureCollection; remontees: GeoJSON.FeatureCollection }) => {
+      objetsPistes.push(...d.pistes.features);
+      objetsRemontees.push(...d.remontees.features);
+      (carte.getSource("pistes") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features: objetsPistes });
+      (carte.getSource("remontees") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features: objetsRemontees });
+    })
+    .catch((err) => {
+      console.error(err);
+      domainesCharges.delete(s.slug); // nouvel essai au prochain déplacement
+    });
+  domainesCharges.set(s.slug, promesse);
+  return promesse;
+}
+
+function chargerDomainesVisibles() {
+  if (carte.getZoom() < ZOOM_CHARGEMENT) return;
+  const b = carte.getBounds();
+  for (const s of stationsVisibles(stations, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()])) void chargerDomaine(s);
 }
 
 // Fiche station
@@ -428,24 +499,28 @@ function rendreFiche(s: Station) {
 
   const euros = (v: number | null) => formaterEuros(v, langue);
   const p = s.prix;
-  const prix = p
+  const forfait = direct?.[s.slug]?.forfait ?? null;
+  const pa = prixAffiches(p, forfait);
+  const casePrix = (libelle: string, v: number | null, principal = false) =>
+    v == null ? "" : `<div${principal ? ' class="principal"' : ""}><dt>${libelle}</dt><dd>${euros(v)}</dd></div>`;
+  const prix = pa
     ? `<section aria-labelledby="t-prix">
       <h3 id="t-prix">${t.forfaitAdulte}</h3>
       <dl class="prix">
-        <div><dt>${t.demiJournee}</dt><dd>${euros(p.adulte_demi_journee)}</dd></div>
-        <div class="principal"><dt>${t.journee}</dt><dd>${euros(p.adulte_journee)}</dd></div>
-        <div><dt>${t.sixJours}</dt><dd>${euros(p.adulte_6_jours)}</dd></div>
-        <div><dt>${t.saison}</dt><dd>${euros(p.adulte_saison)}</dd></div>
+        ${casePrix(t.demiJournee, pa.demiJournee)}
+        ${casePrix(t.journee, pa.journee, true)}
+        ${casePrix(t.sixJours, pa.sixJours)}
+        ${casePrix(t.saison, pa.saison)}
       </dl>
-      <p class="prix-autres">${[
+      ${p ? `<p class="prix-autres">${[
         p.enfant_journee != null ? `${t.enfant} (${echapper(ages(p.enfant_ages ?? "", langue))}) : ${euros(p.enfant_journee)}` : "",
         p.senior_journee != null ? `${t.senior} (${echapper(ages(p.senior_ages ?? "", langue))}) : ${euros(p.senior_journee)}` : "",
         p.gratuit ? `${t.gratuitPour} ${echapper(ages(p.gratuit, langue))}` : "",
       ]
         .filter(Boolean)
-        .join("<br>")}</p>
-      <p class="note">${t.notePrix}${
-        lienSur(p.source) ? ` <a href="${encodeURI(lienSur(p.source)!)}" target="_blank" rel="noopener">${t.voirTarifs}</a>` : ""
+        .join("<br>")}</p>` : pa.enfant != null ? `<p class="prix-autres">${t.enfant} : ${euros(pa.enfant)}</p>` : ""}
+      <p class="note">${p ? t.notePrix : echapper(t.notePrixSkiradar(forfait?.nom ?? null, forfait?.origine ?? null, forfait?.saisonForfait ?? null))}${
+        lienSur(p ? p.source : forfait?.source) ? ` <a href="${encodeURI(lienSur(p ? p.source : forfait?.source)!)}" target="_blank" rel="noopener">${t.voirTarifs}</a>` : ""
       }</p>
     </section>`
     : "";
@@ -466,6 +541,7 @@ function rendreFiche(s: Station) {
   ficheContenu.innerHTML = `
     <h2 class="nom">${echapper(s.nom)}</h2>
     ${altitude}
+    ${s.relie ? `<p class="relie">${echapper(t.relieA(s.relie.nom, direct?.[s.slug]?.chiffres?.km ? 0 : s.relie.km))}</p>` : ""}
     ${rendreDirect(s)}
     ${rendrePrevisions(s)}
     <section aria-labelledby="t-pistes">
@@ -555,6 +631,7 @@ function margeFiche(): maplibregl.PaddingOptions {
 function ouvrirFiche(s: Station, voler = true) {
   arreterSurvol();
   stationOuverte = s;
+  void chargerDomaine(s);
   rendreFiche(s);
   fiche.hidden = false;
   if (voler && s.vue) {
@@ -692,6 +769,54 @@ for (const evt of ["mousedown", "touchstart", "wheel"] as const) {
   carte.getCanvasContainer().addEventListener(evt, arreterSurvol, { passive: true });
 }
 
+// Recherche de station par nom
+const boutonRecherche = document.getElementById("bouton-recherche")!;
+const panneauRecherche = document.getElementById("recherche")!;
+const champRecherche = document.getElementById("champ-recherche") as HTMLInputElement;
+const resultatsRecherche = document.getElementById("resultats-recherche")!;
+let trouvees: Station[] = [];
+
+function rendreRecherche() {
+  trouvees = rechercherStations(stations, champRecherche.value);
+  const t = TEXTES[langue];
+  resultatsRecherche.innerHTML =
+    champRecherche.value.trim().length < 2
+      ? ""
+      : trouvees.length
+        ? trouvees
+            .map((s, i) => `<li><button type="button" data-indice="${i}">${echapper(s.nom)}<span>${s.kmTotal ? `${nf().format(s.kmTotal)} km` : ""}</span></button></li>`)
+            .join("")
+        : `<li class="vide">${t.aucuneStation}</li>`;
+}
+
+function afficherRecherche(visible: boolean) {
+  panneauRecherche.hidden = !visible;
+  boutonRecherche.setAttribute("aria-expanded", String(visible));
+  if (visible) {
+    rendreRecherche();
+    champRecherche.focus();
+  }
+}
+
+function choisirStation(s: Station | undefined) {
+  if (!s) return;
+  afficherRecherche(false);
+  champRecherche.value = "";
+  champRecherche.blur();
+  ouvrirFiche(s);
+}
+
+boutonRecherche.addEventListener("click", () => afficherRecherche(panneauRecherche.hidden === true));
+champRecherche.addEventListener("input", rendreRecherche);
+champRecherche.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") choisirStation(trouvees[0]);
+  if (e.key === "Escape") afficherRecherche(false);
+});
+resultatsRecherche.addEventListener("click", (e) => {
+  const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-indice]");
+  if (bouton) choisirStation(trouvees[Number(bouton.dataset.indice)]);
+});
+
 function appliquerLangue() {
   const t = TEXTES[langue];
   document.documentElement.lang = langue;
@@ -704,6 +829,10 @@ function appliquerLangue() {
   photo.setAttribute("title", t.titrePhoto);
   document.getElementById("fermer")!.setAttribute("aria-label", t.fermer);
   document.getElementById("carte")!.setAttribute("aria-label", t.carte);
+  document.getElementById("bouton-recherche")!.setAttribute("aria-label", t.rechercher);
+  champRecherche.placeholder = t.rechercher;
+  champRecherche.setAttribute("aria-label", t.rechercher);
+  if (!panneauRecherche.hidden) rendreRecherche();
   rendreGestes();
   if (!panneauPosition.hidden) rendrePosition();
   rendreBandeau();
@@ -748,14 +877,16 @@ carte.on("load", async () => {
     return;
   }
 
-  // Vue initiale : toutes les stations de la zone, quel que soit l'écran.
+  // Vue initiale : les massifs, quel que soit l'écran (sans les pistes isolées de plaine, comme les halles de neige).
   const bornes = new maplibregl.LngLatBounds();
-  stations.forEach((s) => s.vue && bornes.extend(s.vue.centre));
-  carte.fitBounds(bornes, { padding: { top: 90, bottom: 60, left: 50, right: 50 }, maxZoom: 11, duration: 0 });
+  stations.forEach((s) => s.vue && s.kmTotal >= 5 && bornes.extend(s.vue.centre));
+  carte.fitBounds(bornes, { padding: { top: 90, bottom: 80, left: 50, right: 50 }, maxZoom: 11, duration: 0 });
 
   // Zone de clic plus large au doigt qu'à la souris.
   const tolerance = window.matchMedia("(pointer: coarse)").matches ? 14 : 6;
-  const cliquables = ["stations-point", "stations-nom", "pistes", "remontees", "pistes-surface"];
+  const cliquables = ["stations-groupe", "stations-point", "stations-nom", "pistes", "remontees", "pistes-surface"];
+  carte.on("moveend", chargerDomainesVisibles);
+  chargerDomainesVisibles();
   carte.on("click", (e: MapMouseEvent) => {
     const touches: MapGeoJSONFeature[] = carte.queryRenderedFeatures(
       [
@@ -766,6 +897,14 @@ carte.on("load", async () => {
     );
     const f = touches[0];
     if (!f) return;
+    if (f.layer.id === "stations-groupe") {
+      // Pastille de plusieurs stations : zoom jusqu'à les séparer.
+      const source = carte.getSource("stations") as maplibregl.GeoJSONSource;
+      void source.getClusterExpansionZoom(f.properties.cluster_id).then((zoom) =>
+        carte.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom: zoom + 0.3 })
+      );
+      return;
+    }
     const id = f.layer.id.startsWith("stations") ? f.properties.id : f.properties.domaine;
     const s = stations.find((x) => x.id === id);
     if (s) ouvrirFiche(s, f.layer.id.startsWith("stations"));

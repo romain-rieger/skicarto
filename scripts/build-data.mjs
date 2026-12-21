@@ -1,24 +1,28 @@
-// Prépare les données de la carte à partir des fichiers OpenSkiMap (data-raw/).
+// Prépare les données de la carte à partir des fichiers OpenSkiMap (data-raw/) et du flux SkiRadar.
 // Entrée : data-raw/ski_areas.geojson, runs.geojson, lifts.geojson
-//   (téléchargés depuis https://tiles.openskimap.org/geojson/, licence ODbL).
-// Sortie : public/data/stations.geojson, pistes.geojson, remontees.geojson
+//   (téléchargés depuis https://tiles.openskimap.org/geojson/, licence ODbL),
+//   scripts/corrections.json (corrections manuelles), donnees/*.csv (tableaux annuels).
+// Sortie :
+//   public/data/stations.geojson : un point par station, avec ses chiffres (chargé au démarrage) ;
+//   public/data/domaines/<slug>.json : pistes et remontées d'une station (chargées au zoom) ;
+//   donnees/correspondances-skiradar.csv : rapprochement automatique avec SkiRadar, à relire.
 // Usage : npm run data
 
 import fs from "node:fs";
 import readline from "node:readline";
 import path from "node:path";
-import { COULEUR, FAMILLE, lireCsvTexte } from "./lib.mjs";
+import { COULEUR, FAMILLE, distanceBboxKm, hierarchie, lireCsvTexte, nettoyerNom, partFrance, rapprocher, similarite, slugifier } from "./lib.mjs";
 
 const RAW = "data-raw";
 const OUT = "public/data";
-const config = JSON.parse(fs.readFileSync("scripts/zone.json", "utf8"));
-const ids = new Set(config.domaines.map((d) => d.id));
-
+const FLUX = "https://api.skiradar.fr/api/v1/geo-feed?niche=montagne&limit=500";
+const config = JSON.parse(fs.readFileSync("scripts/corrections.json", "utf8"));
+const corrections = config.stations;
 
 const arrondi = (c) =>
   Array.isArray(c[0]) ? c.map(arrondi) : [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5];
-
 const idsDomaines = (p) => (p.skiAreas || []).map((s) => (typeof s === "string" ? s : s.properties?.id));
+const premierPoint = (c) => (Array.isArray(c[0]) ? premierPoint(c[0]) : c);
 
 // Lecture ligne à ligne : les fichiers mondiaux dépassent la taille maximale d'une chaîne JavaScript.
 async function lireEntites(fichier, garder) {
@@ -36,98 +40,217 @@ async function lireEntites(fichier, garder) {
   return sortie;
 }
 
-function ecrire(nom, features) {
-  fs.mkdirSync(OUT, { recursive: true });
-  const fichier = path.join(OUT, nom);
-  fs.writeFileSync(fichier, JSON.stringify({ type: "FeatureCollection", features }));
-  console.log(`${fichier} : ${features.length} objets, ${(fs.statSync(fichier).size / 1e6).toFixed(2)} Mo`);
-}
-
-// Tableaux annuels (donnees/*.csv, séparateur « ; », une ligne par station).
 function lireCsv(fichier) {
   return fs.existsSync(fichier) ? lireCsvTexte(fs.readFileSync(fichier, "utf8")) : {};
 }
 const prix = lireCsv(`donnees/prix-forfaits-${config.saison}.csv`);
 const officiel = lireCsv(`donnees/chiffres-officiels-${config.saison}.csv`);
 
-// 1. Domaines skiables et statistiques
-const domaines = JSON.parse(fs.readFileSync(path.join(RAW, "ski_areas.geojson"), "utf8")).features.filter((f) =>
-  ids.has(f.properties.id)
+// 1. Domaines de ski alpin en service, majoritairement en France
+const tous = JSON.parse(fs.readFileSync(path.join(RAW, "ski_areas.geojson"), "utf8")).features.filter(
+  (f) => f.properties.type === "skiArea" && (f.properties.activities || []).includes("downhill")
 );
+const parId = new Map(tous.map((f) => [f.properties.id, f]));
+const voisins = new Set(tous.filter((f) => partFrance(f.properties.places) > 0).map((f) => f.properties.id));
+const candidats = new Set(
+  tous
+    .filter((f) => f.properties.status === "operating" && partFrance(f.properties.places) >= 0.5 && !corrections[f.properties.id]?.exclure)
+    .map((f) => f.properties.id)
+);
+console.log(`${candidats.size} domaines de ski alpin en service en France`);
 
-const stations = domaines.map((f) => {
+// 2. Pistes et remontées des domaines français ou frontaliers
+const pistes = await lireEntites("runs.geojson", (f) => {
   const p = f.properties;
-  const conf = config.domaines.find((d) => d.id === p.id);
-  const s = p.statistics || {};
-  const parDifficulte = s.runs?.byActivity?.downhill?.byDifficulty || {};
+  const ids = idsDomaines(p).filter((id) => voisins.has(id));
+  if (!ids.length || !(p.uses || []).includes("downhill")) return null;
+  if (!["LineString", "MultiLineString", "Polygon", "MultiPolygon"].includes(f.geometry.type)) return null;
+  return { ids, geometrie: { type: f.geometry.type, coordinates: arrondi(f.geometry.coordinates) }, nom: p.name || null, couleur: COULEUR[p.difficulty] || "autre" };
+});
+const remontees = await lireEntites("lifts.geojson", (f) => {
+  const p = f.properties;
+  const ids = idsDomaines(p).filter((id) => voisins.has(id));
+  if (!ids.length || !["LineString", "MultiLineString"].includes(f.geometry.type)) return null;
+  return { ids, geometrie: { type: f.geometry.type, coordinates: arrondi(f.geometry.coordinates) }, nom: p.name || null, famille: FAMILLE[p.liftType] || "autre" };
+});
+console.log(`${pistes.length} pistes et ${remontees.length} remontées lues`);
+
+// 3. Stations affichées et domaines reliés (Les 3 Vallées regroupe Courchevel, Méribel…)
+const h = hierarchie(pistes.map((p) => p.ids));
+const affectees = new Map(); // station → { pistes, remontees }
+const orphelins = [];
+for (const [liste, cle] of [
+  [pistes, "pistes"],
+  [remontees, "remontees"],
+]) {
+  for (const objet of liste) {
+    const id = h.stationDe(objet.ids.filter((x) => candidats.has(x)));
+    if (!id) {
+      orphelins.push({ objet, cle });
+      continue;
+    }
+    if (!affectees.has(id)) affectees.set(id, { pistes: [], remontees: [] });
+    affectees.get(id)[cle].push(objet);
+  }
+}
+
+function bbox(objets) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  const etendre = (c) => {
+    if (Array.isArray(c[0])) return c.forEach(etendre);
+    b[0] = Math.min(b[0], c[0]);
+    b[1] = Math.min(b[1], c[1]);
+    b[2] = Math.max(b[2], c[0]);
+    b[3] = Math.max(b[3], c[1]);
+  };
+  objets.forEach((o) => etendre(o.geometrie.coordinates));
+  return b.map((v) => Math.round(v * 1e4) / 1e4);
+}
+let bboxes = new Map([...affectees].map(([id, a]) => [id, bbox([...a.pistes, ...a.remontees])]));
+
+// Pistes du seul domaine relié (ex. liaison entre deux stations) : rattachées à la station la plus proche.
+let rattaches = 0;
+for (const { objet, cle } of orphelins) {
+  const [lng, lat] = premierPoint(objet.geometrie.coordinates);
+  let meilleure = null;
+  for (const [id, b] of bboxes) {
+    const d = distanceBboxKm(lng, lat, b);
+    if (d <= 3 && (!meilleure || d < meilleure.d)) meilleure = { id, d };
+  }
+  if (meilleure) {
+    affectees.get(meilleure.id)[cle].push(objet);
+    rattaches++;
+  }
+}
+console.log(`${rattaches} pistes ou remontées de domaines reliés rattachées à la station la plus proche`);
+bboxes = new Map([...affectees].map(([id, a]) => [id, bbox([...a.pistes, ...a.remontees])]));
+
+const kmDescente = (p) => {
+  const parDifficulte = p.statistics?.runs?.byActivity?.downhill?.byDifficulty || {};
   const km = { verte: 0, bleue: 0, rouge: 0, noire: 0 };
   for (const [diff, v] of Object.entries(parDifficulte)) {
     const c = COULEUR[diff];
     if (c in km) km[c] += v.lengthInKm;
   }
-  const remontees = {};
+  return km;
+};
+
+const slugs = new Set();
+const stations = [...affectees.keys()].map((id) => {
+  const f = parId.get(id);
+  const p = f.properties;
+  const conf = corrections[id] || {};
+  const s = p.statistics || {};
+  const km = kmDescente(p);
+  const remonteesParFamille = {};
   for (const [type, v] of Object.entries(s.lifts?.byType || {})) {
     const fam = FAMILLE[type] || "autre";
-    remontees[fam] = (remontees[fam] || 0) + v.count;
+    remonteesParFamille[fam] = (remonteesParFamille[fam] || 0) + v.count;
   }
-  const centre = p.viewportHint?.center || f.geometry.coordinates;
+  const b = bboxes.get(id);
+  const centre = p.viewportHint?.center || [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  const commune = p.places?.find((l) => l.iso3166_1Alpha2 === "FR")?.localized?.en?.locality;
+  const nom = conf.nom || (p.name ? nettoyerNom(p.name) : commune) || "Station sans nom";
+  let slug = conf.slug || slugifier(nom) || id.slice(0, 8);
+  while (slugs.has(slug)) slug += "-2";
+  slugs.add(slug);
+  const idRelie = h.relie(id);
+  const relie = idRelie && parId.get(idRelie)?.properties.name && nettoyerNom(parId.get(idRelie).properties.name);
+  const kmRelie = idRelie ? Object.values(kmDescente(parId.get(idRelie).properties)).reduce((a, v) => a + v, 0) : 0;
+  // Estimation du nombre de pistes par couleur : une piste = un nom distinct (OSM découpe une piste en tronçons).
+  const noms = { verte: new Set(), bleue: new Set(), rouge: new Set(), noire: new Set() };
+  for (const piste of affectees.get(id).pistes) if (piste.nom && piste.couleur in noms) noms[piste.couleur].add(piste.nom.toLowerCase().trim());
   return {
     type: "Feature",
     geometry: { type: "Point", coordinates: arrondi(centre) },
     properties: {
-      id: p.id,
-      slug: conf.slug,
-      nom: conf.nom || p.name,
+      id,
+      slug,
+      nom,
       site: conf.site || p.websites?.[0] || null,
       altMin: s.minElevation != null ? Math.round(s.minElevation) : null,
       altMax: s.maxElevation != null ? Math.round(s.maxElevation) : null,
       km: Object.fromEntries(Object.entries(km).map(([k, v]) => [k, Math.round(v)])),
-      kmTotal: Math.round(Object.values(km).reduce((a, b) => a + b, 0)),
-      remontees,
-      nbRemontees: Object.values(remontees).reduce((a, b) => a + b, 0),
-      prix: prix[conf.slug] || null,
-      officiel: officiel[conf.slug] ?? null,
-      vue: p.viewportHint ? { centre: arrondi(p.viewportHint.center), cap: Math.round(p.viewportHint.bearing || 0) } : null,
+      kmTotal: Math.round(Object.values(km).reduce((a, v) => a + v, 0)),
+      remontees: remonteesParFamille,
+      nbRemontees: Object.values(remonteesParFamille).reduce((a, v) => a + v, 0),
+      pistesOsm: Object.fromEntries(Object.entries(noms).map(([c, e]) => [c, e.size])),
+      prix: prix[slug] || null,
+      officiel: officiel[slug] ?? null,
+      relie: relie && similarite(relie, nom) < 0.8 ? { nom: relie, km: Math.round(kmRelie) } : null,
+      bbox: b,
+      vue: { centre: arrondi(p.viewportHint?.center || centre), cap: Math.round(p.viewportHint?.bearing || 0) },
+      skiradar: null,
     },
   };
 });
 
-// 2. Pistes de ski alpin des domaines retenus
-const pistes = await lireEntites("runs.geojson", (f) => {
-  const p = f.properties;
-  if (!idsDomaines(p).some((id) => ids.has(id))) return null;
-  if (!(p.uses || []).includes("downhill")) return null;
-  if (!["LineString", "MultiLineString", "Polygon", "MultiPolygon"].includes(f.geometry.type)) return null;
-  return {
-    type: "Feature",
-    geometry: { type: f.geometry.type, coordinates: arrondi(f.geometry.coordinates) },
-    properties: { nom: p.name || null, couleur: COULEUR[p.difficulty] || "autre", domaine: idsDomaines(p)[0] },
-  };
-});
-ecrire("pistes.geojson", pistes);
-
-// Estimation du nombre de pistes par couleur : une piste = un nom distinct.
-// OpenStreetMap découpe une piste en plusieurs tronçons ; les tronçons sans nom sont ignorés.
-// Sert seulement quand ni la station ni SkiRadar ne publient de chiffres.
-for (const st of stations) {
-  const noms = { verte: new Set(), bleue: new Set(), rouge: new Set(), noire: new Set() };
-  for (const f of pistes) {
-    const { domaine, couleur, nom } = f.properties;
-    if (domaine === st.properties.id && nom && couleur in noms) noms[couleur].add(nom.toLowerCase().trim());
-  }
-  st.properties.pistesOsm = Object.fromEntries(Object.entries(noms).map(([c, e]) => [c, e.size]));
+// Noms en double (secteurs d'un même massif) : la commune les distingue, ex. « Les Rousses – Lamoura ».
+const communeDe = (id) => parId.get(id).properties.places?.find((l) => l.iso3166_1Alpha2 === "FR")?.localized?.en?.locality;
+for (const s of stations) {
+  const memes = stations.filter((x) => x.properties.nom === s.properties.nom);
+  if (memes.length < 2 || corrections[s.properties.id]?.nom) continue;
+  const communes = memes.map((x) => communeDe(x.properties.id));
+  const c = communeDe(s.properties.id);
+  if (c && new Set(communes).size === memes.length && c !== s.properties.nom) s.properties.nomAffiche = `${s.properties.nom} – ${c}`;
 }
-ecrire("stations.geojson", stations);
+for (const s of stations) if (s.properties.nomAffiche) (s.properties.nom = s.properties.nomAffiche), delete s.properties.nomAffiche;
 
-// 3. Remontées mécaniques des domaines retenus
-const remontees = await lireEntites("lifts.geojson", (f) => {
-  const p = f.properties;
-  if (!idsDomaines(p).some((id) => ids.has(id))) return null;
-  if (!["LineString", "MultiLineString"].includes(f.geometry.type)) return null;
-  return {
-    type: "Feature",
-    geometry: { type: f.geometry.type, coordinates: arrondi(f.geometry.coordinates) },
-    properties: { nom: p.name || null, famille: FAMILLE[p.liftType] || "autre", domaine: idsDomaines(p)[0] },
-  };
-});
-ecrire("remontees.geojson", remontees);
+// 4. Rapprochement avec les fiches SkiRadar (bulletin du jour, prix, chiffres déclarés)
+let flux;
+try {
+  const r = await fetch(FLUX, { headers: { Accept: "application/json", "User-Agent": "SkiCarto (carte des stations)" } });
+  if (!r.ok) throw new Error(String(r.status));
+  flux = await r.json();
+  fs.writeFileSync(path.join(RAW, "skiradar.json"), JSON.stringify(flux));
+} catch (err) {
+  console.warn(`SkiRadar indisponible (${err.message}) : dernière copie de data-raw/skiradar.json`);
+  flux = JSON.parse(fs.readFileSync(path.join(RAW, "skiradar.json"), "utf8"));
+}
+const fiches = new Map(flux.stations.map((s) => [s.id, s]));
+const auto = rapprocher(
+  stations.map((s) => ({ id: s.properties.id, nom: s.properties.nom, bbox: s.properties.bbox })),
+  // Fiches de ski alpin (pistes ou remontées déclarées), seules candidates au rapprochement par position.
+  flux.stations.map((f) => ({ ...f, alpin: Boolean(f.pistes && (f.pistes.km || f.pistes.kmDomaineRelie || f.pistes.remontees)) }))
+);
+const lignes = ["slug;station;skiradar;nom_skiradar;distance_km;similarite;methode"];
+for (const s of stations) {
+  const p = s.properties;
+  const conf = corrections[p.id] || {};
+  const a = auto.get(p.id);
+  p.skiradar = "skiradar" in conf ? conf.skiradar : a?.skiradar ?? null;
+  const methode = "skiradar" in conf ? "correction" : a ? "automatique" : "aucune";
+  if (p.skiradar || methode === "correction")
+    lignes.push([p.slug, p.nom, p.skiradar ?? "", fiches.get(p.skiradar)?.name ?? "", a?.distanceKm ?? "", a?.similarite ?? "", methode].join(";"));
+}
+const sansStation = flux.stations.filter((f) => !stations.some((s) => s.properties.skiradar === f.id));
+for (const f of sansStation) lignes.push(["", "", f.id, f.name, "", "", "fiche sans station"].join(";"));
+fs.writeFileSync("donnees/correspondances-skiradar.csv", "\uFEFF" + lignes.join("\n") + "\n");
+console.log(`SkiRadar : ${stations.filter((s) => s.properties.skiradar).length} stations associées, ${sansStation.length} fiches sans station`);
+
+// 5. Écriture
+stations.sort((a, b) => b.properties.kmTotal - a.properties.kmTotal);
+fs.mkdirSync(OUT, { recursive: true });
+fs.writeFileSync(path.join(OUT, "stations.geojson"), JSON.stringify({ type: "FeatureCollection", features: stations }));
+console.log(`stations.geojson : ${stations.length} stations, ${(fs.statSync(path.join(OUT, "stations.geojson")).size / 1e6).toFixed(2)} Mo`);
+
+const dossier = path.join(OUT, "domaines");
+fs.rmSync(dossier, { recursive: true, force: true });
+fs.mkdirSync(dossier);
+let total = 0;
+let plusGros = { slug: "", taille: 0 };
+for (const s of stations) {
+  const { id, slug } = s.properties;
+  const a = affectees.get(id);
+  const fc = (objets, props) => ({ type: "FeatureCollection", features: objets.map((o) => ({ type: "Feature", geometry: o.geometrie, properties: { ...props(o), domaine: id } })) });
+  const fichier = path.join(dossier, `${slug}.json`);
+  fs.writeFileSync(
+    fichier,
+    JSON.stringify({ pistes: fc(a.pistes, (o) => ({ nom: o.nom, couleur: o.couleur })), remontees: fc(a.remontees, (o) => ({ nom: o.nom, famille: o.famille })) })
+  );
+  const taille = fs.statSync(fichier).size;
+  total += taille;
+  if (taille > plusGros.taille) plusGros = { slug, taille };
+}
+console.log(`domaines/ : ${stations.length} fichiers, ${(total / 1e6).toFixed(1)} Mo au total, le plus gros ${plusGros.slug} (${(plusGros.taille / 1e6).toFixed(2)} Mo)`);
+for (const ancien of ["pistes.geojson", "remontees.geojson"]) fs.rmSync(path.join(OUT, ancien), { force: true });

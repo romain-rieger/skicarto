@@ -25,8 +25,10 @@ for f in ski_areas runs lifts; do curl -s --compressed -o data-raw/$f.geojson ht
 
 ## Organisation
 
-- `scripts/zone.json` : liste des domaines affichés et saison en cours
-- `scripts/build-data.mjs` : extraction des domaines, pistes et remontées
+- `scripts/build-data.mjs` : sélection des stations de ski alpin en service en France, domaines reliés, pistes et remontées, rapprochement avec SkiRadar
+- `scripts/corrections.json` : corrections manuelles de la sélection (nom, identifiant, fiche SkiRadar, exclusion) et saison en cours
+- `donnees/correspondances-skiradar.csv` : rapprochement automatique stations ↔ fiches SkiRadar, à relire après chaque `npm run data`
+- `public/data/stations.geojson` : un point par station, chargé à l'ouverture ; `public/data/domaines/<slug>.json` : pistes et remontées d'une station, chargées au zoom
 - `donnees/prix-forfaits-<saison>.csv` : prix des forfaits, relevés une fois par an sur les sites des stations
 - `donnees/chiffres-officiels-<saison>.csv` : nombre de pistes et km annoncés par les stations
 - `src/` : code de la carte (MapLibre GL JS, TypeScript)

@@ -1,0 +1,317 @@
+﻿slug;station;skiradar;nom_skiradar;distance_km;similarite;methode
+orcieres-merlette;Orcières Merlette;orcieres-merlette-1850;Orcières Merlette 1850;0;0.67;automatique
+la-rosiere;La Rosière;la-rosiere;La Rosière;0;1;automatique
+la-plagne;La Plagne;la-plagne;La Plagne;0;1;automatique
+meribel;Méribel;meribel;Méribel;0;1;automatique
+abondance;Abondance;abondance;Abondance;0.9;1;automatique
+font-romeu-pyrenees-2000-font-romeu;Font-Romeu Pyrénées 2000, Font-Romeu;font-romeu-pyrenees-2000;Font Romeu Pyrénées 2000;0;1;automatique
+les-sybelles;Les Sybelles;la-toussuire;La Toussuire;0;1;automatique
+espace-diamant;Espace Diamant;les-saisies;Les Saisies;0;1;correction
+val-d-allos-la-foux;Val d'Allos - La Foux;la-foux-d-allos;La Foux d'Allos;0;0.67;automatique
+albiez-montrond;Albiez-Montrond;albiez-montrond;Albiez-Montrond;0;1;automatique
+la-chapelle-d-abondance;La Chapelle d'Abondance;la-chapelle-d-abondance;La Chapelle d'Abondance;0;1;automatique
+le-grand-bornand;Le Grand-Bornand;le-grand-bornand;Le Grand-Bornand;0.8;1;automatique
+font-d-urle-chaud-clapier;Font d'Urle Chaud Clapier;font-d-urle;Font d'Urle;0;0.5;automatique
+la-clusaz;La Clusaz;la-clusaz;La Clusaz;0;1;automatique
+courchevel;Courchevel;courchevel;Courchevel;0;1;automatique
+montgenevre;Montgenèvre;montgenevre;Montgenèvre;0;1;automatique
+tignes-val-d-isere;Tignes - Val d'Isère;val-d-isere;Val-d'Isère;0;1;automatique
+piau-engaly;Piau-Engaly;piau-engaly;Piau-Engaly;0;1;automatique
+saint-leger-les-melezes;Saint-Léger-Les-Mélèzes;saint-leger-les-melezes;Saint-Léger-les-Mélèzes;0;1;automatique
+brevent-flegere-chamonix;Brévent/Flégère (Chamonix);la-flegere;La Flégère;0;0.33;automatique
+pra-loup-1600;Pra-Loup 1600;pra-loup;Pra-Loup;0;0.67;automatique
+valmorel;Valmorel;valmorel;Valmorel;0;1;automatique
+roc-d-enfer;Roc d'Enfer;roc-d-enfer;Roc d'Enfer;0;1;automatique
+luz-ardiden;Luz-Ardiden;luz-ardiden;Luz-Ardiden;0;1;automatique
+avoriaz;Avoriaz;avoriaz;Avoriaz;0;1;automatique
+ax-3-domaines;Ax 3 Domaines;ax-3-domaines;Ax 3 Domaines;0;1;automatique
+les-houches-saint-gervais;Les Houches - Saint-Gervais;les-houches;Les Houches;0.7;1;automatique
+galibier-thabor;Galibier-Thabor;valloire;Valloire;0;1;automatique
+puy-saint-vincent;Puy-Saint-Vincent;puy-saint-vincent;Puy-Saint-Vincent;0;1;automatique
+val-thorens;Val Thorens;val-thorens;Val Thorens;0;1;automatique
+queyras-haut-guil-abries;Queyras - Haut-Guil (Abriès);abries;Abriès;0.2;0.25;automatique
+les-angles-els-angles;Les Angles, Els Angles;les-angles;Les Angles;0;0.5;automatique
+ballon-d-alsace;Ballon d'Alsace;ballon-d-alsace;Ballon d'Alsace;0;1;automatique
+saint-francois-longchamp;Saint François Longchamp;saint-francois-longchamp;Saint-François-Longchamp;0;1;automatique
+chabanon;Chabanon;chabanon;Chabanon;0;1;automatique
+megeve;Megève;megeve;Megève;0;1;automatique
+aillon-margeriaz;Aillon-Margériaz;les-aillons-margeriaz;Les Aillons-Margériaz;0;0.33;automatique
+saint-lary;Saint-Lary;saint-lary-soulan;Saint-Lary-Soulan;0;0.67;automatique
+les-arcs;Les Arcs;les-arcs;Les Arcs;0;1;automatique
+les-grands-montets;Les Grands Montets;les-grands-montets;Les Grands Montets;0;1;automatique
+la-bresse-hohneck;La Bresse - Hohneck;la-bresse-hohneck;La Bresse Hohneck;0;1;automatique
+devoluy;Dévoluy;la-joue-du-loup;La Joue du Loup;0;1;automatique
+valberg;Valberg;valberg;Valberg;0;1;automatique
+les-planards-chamonix;Les Planards (Chamonix);chamonix;Chamonix-Mont-Blanc;0.8;0.5;automatique
+le-grand-massif;Le Grand Massif;flaine;Flaine;0;1;automatique
+foret-blanche-vars-risoul;Forêt Blanche : Vars/Risoul;la-foret-blanche;La Forêt Blanche;0;0.5;automatique
+balme-vallorcine;Balme - Vallorcine;vallorcine;Vallorcine;0;0.5;automatique
+auron;Auron;auron;Auron;0;1;automatique
+les-2-alpes;Les 2 Alpes;les-deux-alpes;Les Deux Alpes;0;1;correction
+alpe-d-huez;Alpe d'Huez Grand Domaine;alpe-d-huez;Alpe d'Huez;0;1;correction
+la-pierre-saint-martin-san-martingo-harria;La Pierre Saint-Martin, San Martingo Harria;la-pierre-saint-martin;La Pierre Saint-Martin;0;0.5;automatique
+gourette;Gourette;gourette;Gourette;0;1;automatique
+bussang-larcenaire;Bussang Larcenaire;larcenaire;Larcenaire;0;0.5;automatique
+orelle;Orelle;orelle;Orelle;0.7;1;automatique
+formigueres;Formiguères;formigueres;Formiguères;0;1;automatique
+reallon;Réallon;reallon;Réallon;1;1;automatique
+le-lioran;Le Lioran;le-lioran;Le Lioran;0;1;automatique
+praz-de-lys-sommand;Praz de Lys Sommand;praz-de-lys-sommand;Praz de Lys - Sommand;0;1;automatique
+serre-chevalier;Serre-Chevalier;serre-chevalier;Serre Chevalier;0;1;automatique
+les-monts-d-olmes;Les Monts d'Olmes;les-monts-d-olmes;Les Monts d'Olmes;0;1;automatique
+les-rousses;Les Rousses – Bellefontaine;les-rousses;Les Rousses;0;0.5;automatique
+lac-blanc;Lac Blanc;lac-blanc;Lac Blanc;0;1;automatique
+ancelle;Ancelle;ancelle;Ancelle;0;1;automatique
+les-karellis;Les Karellis;les-karellis;Les Karellis;0;1;automatique
+bernex;Bernex;bernex;Bernex;0;1;automatique
+isola-2000;Isola 2000;isola-2000;Isola 2000;0;1;automatique
+les-portes-du-mont-blanc;Les Portes du Mont-Blanc;portes-du-mont-blanc;Portes du Mont-Blanc;0;1;automatique
+aussois;Aussois;aussois;Aussois;0.4;1;automatique
+guzet-neige;Guzet-Neige;guzet-neige;Guzet-neige;0;1;automatique
+les-gets;Les Gets;les-gets;Les Gets;0;1;automatique
+bleymard-mont-lozere;Bleymard Mont Lozère;bleymard-mont-lozere;Bleymard - Mont Lozère;0;1;automatique
+morzine;Morzine;morzine;Morzine;0;1;automatique
+bonneval-sur-arc;Bonneval-sur-Arc;bonneval-sur-arc;Bonneval sur Arc;0;1;automatique
+les-7-laux;Les 7 Laux;pipay;Pipay;0;1;automatique
+la-colmiane;La Colmiane;la-colmiane;La Colmiane;0;1;automatique
+gerardmer;Gérardmer;gerardmer;Gérardmer;0;1;automatique
+le-granier;Le Granier;le-granier;Le Granier;0;1;automatique
+chalmazel;Chalmazel;chalmazel;Chalmazel;0;1;automatique
+val-cenis;Val Cenis;val-cenis;Val Cenis;0;1;automatique
+les-estables;Les Estables;les-estables;Les Estables;0;1;automatique
+le-sauze-1400-le-super-sauze-1700;Le Sauze 1400 / Le Super-Sauze 1700;le-sauze;Le Sauze;0;0.25;automatique
+espace-liberte;Espace Liberté;chatel;Châtel;0;0;automatique
+chamrousse;Chamrousse;chamrousse;Chamrousse;0;1;automatique
+brameloup;Brameloup;brameloup;Brameloup;0.1;1;automatique
+le-mourtis;Le Mourtis;le-mourtis;Le Mourtis;0.1;1;automatique
+porte-puymorens;Porté-Puymorens;porte-puymorens;Porté-Puymorens;0;1;automatique
+queyras-ceillac;Queyras - Ceillac;ceillac;Ceillac;0.1;0.5;automatique
+hirmentaz-les-haberes;Hirmentaz - Les Habères;hirmentaz;Hirmentaz;0;0.5;automatique
+super-besse;Super Besse;super-besse;Super-Besse;0;1;automatique
+laguiole;Laguiole;laguiole-le-bouyssou;Laguiole - Le Bouyssou;0;0.5;automatique
+pralognan-la-vanoise;Pralognan-la-Vanoise;pralognan-la-vanoise;Pralognan-la-Vanoise;0;1;automatique
+les-menuires;Les Ménuires;les-menuires;Les Menuires;0;1;automatique
+le-collet-d-allevard;Le Collet d'Allevard;le-collet-d-allevard;Le Collet d'Allevard;0.1;1;automatique
+villard-de-lans-correncon;Villard de Lans - Corrençon;villard-de-lans;Villard-de-Lans;0;0.67;automatique
+romme;Romme;romme;Romme;0;1;automatique
+superbagneres;Superbagnères;luchon-superbagneres;Luchon-Superbagnères;0;0.5;automatique
+grand-tourmalet;Grand Tourmalet;domaine-du-tourmalet;Domaine du Tourmalet;0;1;automatique
+plateau-de-retord;Plateau de Retord;plateau-de-retord;Plateau de Retord;3.2;1;automatique
+le-revard;Le Revard;le-revard;Le Revard;0;1;automatique
+les-orres;Les Orres;les-orres;Les Orres;1.6;1;automatique
+ascou;Ascou;ascou-pailheres;Ascou-Pailhères;0;0.5;automatique
+les-entremonts;Les Entremonts;le-desert-d-entremont;Le Désert d'Entremont;0;0;automatique
+prat-peyrot;Prat-Peyrot;prat-peyrot;Prat Peyrot;0;1;automatique
+col-de-rousset;Col de Rousset;col-du-rousset;Col de Rousset;0;1;automatique
+laye;Laye;laye;Laye;2.1;1;automatique
+chaillol-chalhol;Chaillol, Chalhòl;chaillol-1600;Chaillol 1600;0;0.33;automatique
+val-louron;Val-Louron;val-louron;Val-Louron;0;1;automatique
+la-norma;La Norma;la-norma;La Norma;0;1;automatique
+foncine-le-haut;Foncine le Haut;foncine-le-haut;Foncine-le-Haut;0;1;automatique
+gavarnie-gedre;Gavarnie-Gèdre;gavarnie-gedre;Gavarnie-Gèdre;0;1;automatique
+mont-serein;Mont Serein;mont-serein;Mont-Serein;0;1;automatique
+mijanes-donezan;Mijanès-Donezan;mijanes-donezan;Mijanès-Donezan;3.1;1;automatique
+val-d-allos-le-seignus;Val d'Allos - Le Seignus;le-seignus;Le Seignus;0;0.33;automatique
+sainte-foy-tarentaise;Sainte-Foy Tarentaise;sainte-foy-tarentaise;Sainte-Foy-Tarentaise;0;1;automatique
+espace-cambre-d-aze;Espace Cambre d'Aze;le-cambre-d-aze;Le Cambre d'Aze;0;1;automatique
+le-markstein;Le Markstein;le-markstein;Le Markstein;0;1;automatique
+l-alpe-du-grand-serre;L'Alpe du Grand Serre;alpe-du-grand-serre;Alpe du Grand Serre;0;1;automatique
+queyras-arvieux;Queyras - Arvieux;arvieux;Arvieux;0;0.5;automatique
+sainte-anne-la-condamine;Sainte-Anne la Condamine;sainte-anne-la-condamine;Sainte-Anne-la-Condamine;0;1;automatique
+metabief-mont-d-or;Metabief - Mont d'or;metabief;Métabief;0;0.33;automatique
+gresse-en-vercors;Gresse en Vercors;gresse-en-vercors;Gresse-en-Vercors;0;1;automatique
+montclar;Montclar;montclar-les-2-vallees;Montclar les 2 Vallées;1.1;0.33;automatique
+peyragudes;Peyragudes;peyragudes;Peyragudes;0;1;automatique
+thollon-les-memises;Thollon-les-Mémises;thollon-les-memises;Thollon-les-Mémises;0;1;automatique
+saint-hilaire-du-touvet;Saint-Hilaire-du-Touvet;saint-hilaire;Saint-Hilaire;0;0.67;automatique
+valfrejus;Valfréjus;valfrejus;Valfréjus;0;1;automatique
+montagnes-de-lans;Montagnes de Lans;lans-en-vercors;Lans-en-Vercors;0;0.33;automatique
+hautacam;Hautacam;hautacam;Hautacam;0;1;automatique
+chastreix-sancy;Chastreix-Sancy;chastreix-sancy;Chastreix-Sancy;0;1;automatique
+goulier-neige;Goulier-Neige;goulier-neige;Goulier Neige;1.9;1;automatique
+crozet;Crozet;monts-jura;Monts Jura;0;0;automatique
+greolieres-les-neiges;Gréolières-Les-Neiges;greolieres-1400;Gréolières 1400;0.4;0.33;automatique
+le-chazelet;Le Chazelet;le-chazelet;Le Chazelet;0.2;1;automatique
+serre-eyraud;Serre Eyraud;serre-eyraud;Serre-Eyraud;0;1;automatique
+les-contamines;Les Contamines;les-contamines;Les Contamines;0;1;automatique
+areches-beaufort;Arêches Beaufort;areches-beaufort;Arêches-Beaufort;0.2;1;automatique
+l-audibergue;L'Audibergue;l-audibergue-la-mouliere;L'Audibergue - La Moulière;0;0.5;automatique
+cauterets-cirque-du-lys;Cauterets Cirque du Lys;cauterets;Cauterets;0;0.33;automatique
+la-bresse-brabant;La Bresse Brabant;la-bresse-brabant;La Bresse Brabant;0;1;automatique
+la-loge-des-gardes;La Loge des Gardes;la-loge-des-gardes;La Loge des Gardes;0;1;automatique
+crevoux;Crévoux;crevoux;Crévoux;0.3;1;automatique
+roubion-les-buisses;Roubion-Les-Buisses;roubion;Roubion;1.2;0.5;automatique
+col-de-plainpalais;Col de Plainpalais;col-de-plainpalais;Col de Plainpalais;0.2;1;automatique
+la-croix-de-bauzon;La Croix de Bauzon;la-croix-de-bauzon;La Croix de Bauzon;0;1;automatique
+les-fourgs;Les Fourgs;les-fourgs;Les Fourgs;0;1;automatique
+col-de-marcieu;Col de Marcieu;col-de-marcieu;Col de Marcieu;0;1;automatique
+passy-plaine-joux;Passy - Plaine Joux;plaine-joux;Plaine Joux;0;0.67;automatique
+xonrupt-longemer;Xonrupt-Longemer;domaine-skiable-du-poli;Poli;0;0;automatique
+le-champ-du-feu;Le Champ du Feu;champ-du-feu;Champ du Feu;0;1;automatique
+pelvoux-vallouise;Pelvoux-Vallouise;pelvoux-vallouise;Pelvoux Vallouise;0;1;automatique
+ghisoni;Ghisoni;ghisoni-capannelle;Ghisoni-Capannelle;0;0.5;automatique
+queyras-molines-saint-veran;Queyras - Molines/Saint-Véran;saint-veran;Saint-Véran;0;0.5;automatique
+terre-ronde;Terre Ronde;terre-ronde;Terre Ronde;0;1;automatique
+la-grave;La Grave;;;0.2;1;correction
+la-bresse-lispach;La Bresse - Lispach;la-bresse-lispach;La Bresse Lispach;0;1;automatique
+schnepfenried;Schnepfenried;schnepfenried;Schnepfenried;0;1;automatique
+massif-des-brasses;Massif des Brasses;les-brasses;Les Brasses;0;0.5;automatique
+le-reposoir;Le Reposoir;le-reposoir;Le Reposoir;0;1;automatique
+les-egaux-st-hugues;Les Egaux - St Hugues;saint-hugues-les-egaux;Saint-Hugues les Egaux;0;0.5;automatique
+le-semnoz;Le Semnoz;semnoz;Semnoz;0;1;automatique
+praboure;Prabouré;praboure;Prabouré;0;1;automatique
+mont-saxonnex;Mont Saxonnex;mont-saxonnex;Mont-Saxonnex;0;1;automatique
+meaudre;Méaudre;autrans-meaudre-en-vercors;Autrans-Méaudre en Vercors;0;0.33;automatique
+la-feclaz;La Féclaz;la-feclaz;La Féclaz;0;1;automatique
+la-quillane;La Quillane;la-quillane;La Quillane;0;1;automatique
+stade-des-neiges-du-barioz;Stade des Neiges du Barioz;barioz;Barioz;0.1;0.33;automatique
+la-planche-des-belles-filles;La Planche-des-Belles-Filles;planche-des-belles-filles;Planche des Belles Filles;0;1;automatique
+artouste;Artouste;artouste;Artouste;0;1;automatique
+sappey-en-chartreuse;Sappey-en-Chartreuse;le-sappey-en-chartreuse;Le Sappey-en-Chartreuse;0;1;automatique
+camurac;Camurac;camurac;Camurac;0;1;automatique
+col-de-turini-camp-d-argent;Col de Turini/​Camp d'Argent;turini-camp-d-argent;Turini-Camp d'argent;0;0.75;automatique
+mouthe;Mouthe;mouthe;Mouthe;0;1;automatique
+ventron;Ventron;frere-joseph;Frère-Joseph;0;0;automatique
+bessans;Bessans;bessans;Bessans;0.2;1;automatique
+la-combe-saint-pierre;La Combe Saint-Pierre;la-combe-saint-pierre;La Combe Saint-Pierre;0.1;1;automatique
+saint-pierre-de-chartreuse;Saint-Pierre-de-Chartreuse;la-stass;La Stass';0;0;automatique
+aillon-le-jeune;Aillon-le-Jeune;les-aillons-margeriaz-1000;Les Aillons-Margériaz 1000;0;0;automatique
+col-de-porte;Col de Porte – Proveysieux;col-de-porte;Col de Porte;0;0.67;automatique
+ceuse-ceuse;Céüse, Ceuse;ceuze-2000;Céüze 2000;0;0;automatique
+la-schlucht;La Schlucht;la-schlucht;La Schlucht;0;1;automatique
+le-grand-puy;Le Grand Puy;le-grand-puy;Le Grand Puy;0;1;automatique
+albies;Albiès;plateau-de-beille;Plateau de Beille;0;0;automatique
+menthieres-2;Menthières;menthieres;Menthières;0;1;automatique
+gaschney-360;Gaschney 360;gaschney;Gaschney;0;0.5;automatique
+payolle;Payolle;payolle;Payolle;0.2;1;automatique
+;;aime-2000;Aime 2000;;;fiche sans station
+;;arc-1600;Arc 1600;;;fiche sans station
+;;arc-1800;Arc 1800;;;fiche sans station
+;;arc-1950;Arc 1950;;;fiche sans station
+;;arc-2000;Arc 2000;;;fiche sans station
+;;argentiere;Argentière;;;fiche sans station
+;;auris-en-oisans;Auris-en-Oisans;;;fiche sans station
+;;bareges;Barèges;;;fiche sans station
+;;belle-plagne;Belle Plagne;;;fiche sans station
+;;bisanne-1500;Bisanne 1500;;;fiche sans station
+;;bolquere-pyrenees-2000;Bolquère - Pyrénées 2000;;;fiche sans station
+;;bourg-saint-maurice;Bourg Saint Maurice;;;fiche sans station
+;;brides-les-bains;Brides-les-Bains;;;fiche sans station
+;;bussang;Bussang;;;fiche sans station
+;;chambon-des-neiges;Chambon-des-Neiges;;;fiche sans station
+;;champagny-en-vanoise;Champagny-en-Vanoise;;;fiche sans station
+;;chantemerle;Chantemerle;;;fiche sans station
+;;col-de-jau;Col de Jau;;;fiche sans station
+;;col-de-romeyere;Col de Romeyère;;;fiche sans station
+;;combelouviere;Combelouvière;;;fiche sans station
+;;combloux;Combloux;;;fiche sans station
+;;cordon;Cordon;;;fiche sans station
+;;correncon-en-vercors;Corrençon-en-Vercors;;;fiche sans station
+;;courchevel-1850;Courchevel 1850;;;fiche sans station
+;;courchevel-le-praz;Courchevel Le Praz;;;fiche sans station
+;;courchevel-moriond;Courchevel Moriond;;;fiche sans station
+;;courchevel-saint-bon;Courchevel Saint-Bon;;;fiche sans station
+;;courchevel-village;Courchevel Village;;;fiche sans station
+;;crest-voland-cohennoz;Crest-Voland Cohennoz;;;fiche sans station
+;;domaine-de-praz-sur-arly;Domaine de Praz sur Arly;;;fiche sans station
+;;domaine-nordique-du-meygal;Domaine nordique du Meygal;;;fiche sans station
+;;err-puigmal;Err-Puigmal;;;fiche sans station
+;;espace-nordique-des-monts-du-pilat;Espace nordique des monts du Pilat;;;fiche sans station
+;;flumet-saint-nicolas-la-chapelle;Flumet - Saint-Nicolas-la-Chapelle;;;fiche sans station
+;;font-romeu;Font-Romeu;;;fiche sans station
+;;guery;Guéry;;;fiche sans station
+;;hauteluce-val-joly;Hauteluce Val Joly;;;fiche sans station
+;;issarbe;Issarbe;;;fiche sans station
+;;la-chevrerie;La Chèvrerie;;;fiche sans station
+;;la-daille;La Daille;;;fiche sans station
+;;la-garde;La Garde;;;fiche sans station
+;;la-giettaz-en-aravis;La Giettaz-en-Aravis;;;fiche sans station
+;;la-grande-terche;La Grande-Terche;;;fiche sans station
+;;la-grave;La Grave;;;fiche sans station
+;;la-mongie;La Mongie;;;fiche sans station
+;;la-plagne-1800;La Plagne 1800;;;fiche sans station
+;;la-plagne-centre;La Plagne Centre;;;fiche sans station
+;;la-plagne-montalbert;La Plagne Montalbert;;;fiche sans station
+;;la-plagne-vallee;La Plagne Vallée;;;fiche sans station
+;;la-sambuy-seythenex;La Sambuy-Seythenex;;;fiche sans station
+;;la-stele;La Stèle;;;fiche sans station
+;;la-tania;La Tania;;;fiche sans station
+;;le-bettex-les-belleville;Le Bettex (Les Belleville);;;fiche sans station
+;;le-cernix;Le Cernix;;;fiche sans station
+;;le-chinaillon;Le Chinaillon;;;fiche sans station
+;;le-chioula;Le Chioula;;;fiche sans station
+;;le-corbier;Le Corbier;;;fiche sans station
+;;le-fornet;Le Fornet;;;fiche sans station
+;;le-freney-d-oisans;Le Freney-d'Oisans;;;fiche sans station
+;;le-larmont;Le Larmont;;;fiche sans station
+;;le-manon;Le Manon;;;fiche sans station
+;;le-mont-dore;Le Mont-Dore;;;fiche sans station
+;;le-monetier-les-bains;Le Monêtier-les-Bains;;;fiche sans station
+;;le-planolet;Le Planolet;;;fiche sans station
+;;le-pleynet;Le Pleynet;;;fiche sans station
+;;le-recoin;Le Recoin;;;fiche sans station
+;;le-somport-candanchu;Le Somport-Candanchu;;;fiche sans station
+;;le-tour;Le Tour;;;fiche sans station
+;;le-valtin;Le Valtin;;;fiche sans station
+;;les-boisses;Les Boisses;;;fiche sans station
+;;les-bottieres;Les Bottières;;;fiche sans station
+;;les-brevieres;Les Brévières;;;fiche sans station
+;;les-carroz;Les Carroz;;;fiche sans station
+;;les-gentianes;Les Gentianes;;;fiche sans station
+;;les-haberes;Les Habères;;;fiche sans station
+;;les-plans-d-hotonnes;Les Plans d'Hotonnes;;;fiche sans station
+;;les-rafforts;Les Rafforts;;;fiche sans station
+;;longchamp-1650;Longchamp 1650;;;fiche sans station
+;;manigod;Manigod;;;fiche sans station
+;;molines-en-queyras;Molines-en-Queyras;;;fiche sans station
+;;montchavin;Montchavin;;;fiche sans station
+;;morillon;Morillon;;;fiche sans station
+;;morillon-1100-les-esserts;Morillon 1100 Les Esserts;;;fiche sans station
+;;meribel-centre;Méribel-Centre;;;fiche sans station
+;;meribel-les-allues;Méribel-Les Allues;;;fiche sans station
+;;meribel-mottaret;Méribel-Mottaret;;;fiche sans station
+;;meribel-village;Méribel-Village;;;fiche sans station
+;;nistos;Nistos;;;fiche sans station
+;;notre-dame-de-bellecombe;Notre-Dame-de-Bellecombe;;;fiche sans station
+;;orange;Orange;;;fiche sans station
+;;oz-en-oisans;Oz-en-Oisans;;;fiche sans station
+;;peisey-vallandry;Peisey-Vallandry;;;fiche sans station
+;;peyragudes-les-agudes;Peyragudes-Les Agudes;;;fiche sans station
+;;plagne-bellecote;Plagne Bellecôte;;;fiche sans station
+;;plagne-soleil;Plagne Soleil;;;fiche sans station
+;;plagne-villages;Plagne Villages;;;fiche sans station
+;;planpraz;Planpraz;;;fiche sans station
+;;prapoutel;Prapoutel;;;fiche sans station
+;;puyvalador;Puyvalador;;;fiche sans station
+;;risoul;Risoul;;;fiche sans station
+;;rouge-gazon;Rouge Gazon;;;fiche sans station
+;;saint-colomban-des-villards;Saint-Colomban-des-Villards;;;fiche sans station
+;;saint-gervais-les-bains;Saint-Gervais-les-Bains;;;fiche sans station
+;;saint-honore-1500;Saint-Honoré 1500;;;fiche sans station
+;;saint-jean-d-aulps;Saint-Jean-d'Aulps;;;fiche sans station
+;;saint-jean-de-sixt;Saint-Jean-de-Sixt;;;fiche sans station
+;;saint-jean-d-arves;Saint-Jean-d’Arves;;;fiche sans station
+;;saint-martin-d-entraunes;Saint-Martin-d'Entraunes;;;fiche sans station
+;;saint-martin-de-belleville;Saint-Martin-de-Belleville;;;fiche sans station
+;;saint-nicolas-de-veroce;Saint-Nicolas-de-Véroce;;;fiche sans station
+;;saint-sorlin-d-arves;Saint-Sorlin-d’Arves;;;fiche sans station
+;;saint-urcize;Saint-Urcize;;;fiche sans station
+;;samoens-1600;Samoëns 1600;;;fiche sans station
+;;selonnet;Selonnet;;;fiche sans station
+;;serre-chevalier-de-briancon;Serre Chevalier de Briançon;;;fiche sans station
+;;servoz;Servoz;;;fiche sans station
+;;sixt-fer-a-cheval;Sixt-Fer-à-Cheval;;;fiche sans station
+;;superdevoluy;Superdévoluy;;;fiche sans station
+;;termignon;Termignon;;;fiche sans station
+;;tignes;Tignes;;;fiche sans station
+;;tignes-le-lavachet;Tignes Le Lavachet;;;fiche sans station
+;;tignes-le-lac;Tignes le Lac;;;fiche sans station
+;;val-claret;Val Claret;;;fiche sans station
+;;val-pelouse;Val Pelouse;;;fiche sans station
+;;val-d-azun;Val d'Azun;;;fiche sans station
+;;valdrome;Valdrôme;;;fiche sans station
+;;valmeinier;Valmeinier;;;fiche sans station
+;;valmeinier-1800;Valmeinier 1800;;;fiche sans station
+;;vars;Vars;;;fiche sans station
+;;vaujany;Vaujany;;;fiche sans station
+;;ski-de-villeneuve;Villeneuve;;;fiche sans station

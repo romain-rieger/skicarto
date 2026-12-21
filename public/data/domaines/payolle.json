@@ -1,0 +1,1 @@
+{"pistes":{"type":"FeatureCollection","features":[]},"remontees":{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[0.28585,42.94174],[0.28852,42.94126]]},"properties":{"nom":"TKD1 de l’Espiadet","famille":"teleski","domaine":"8deba77648cb800ea74611098d3558e9b8fc45d6"}}]}}

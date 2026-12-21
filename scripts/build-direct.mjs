@@ -1,15 +1,16 @@
-// Récupère le bulletin du jour (ouvertures et hauteur de neige) des stations de la zone.
+// Récupère le bulletin du jour (ouvertures et hauteur de neige) et le prix du forfait de chaque station.
 // Source : flux public SkiRadar (https://skiradar.fr), qui reprend les déclarations
 // des stations à l'ANMSM ou leur propre bulletin. Données réutilisables avec attribution.
-// Sortie : public/data/direct.json (quelques Ko), lu par la carte.
-// Usage : npm run direct (à lancer toutes les 30 min par une tâche programmée une fois en ligne).
+// Les stations et leur fiche SkiRadar viennent de public/data/stations.geojson (npm run data).
+// Sortie : public/data/direct.json, lu par la carte.
+// Usage : npm run direct (lancé toutes les 30 min par la tâche programmée de publication).
 
 import fs from "node:fs";
 import { entreeDirect } from "./lib.mjs";
 
 const FLUX = "https://api.skiradar.fr/api/v1/geo-feed?niche=montagne&limit=500";
 const SORTIE = "public/data/direct.json";
-const config = JSON.parse(fs.readFileSync("scripts/zone.json", "utf8"));
+const stations = JSON.parse(fs.readFileSync("public/data/stations.geojson", "utf8")).features.map((f) => f.properties);
 
 const reponse = await fetch(FLUX, { headers: { Accept: "application/json", "User-Agent": "SkiCarto (carte des stations)" } });
 if (!reponse.ok) {
@@ -20,15 +21,14 @@ if (!reponse.ok) {
 const flux = await reponse.json();
 const parId = new Map(flux.stations.map((s) => [s.id, s]));
 
-const stations = {};
-for (const d of config.domaines) {
-  const s = d.skiradar ? parId.get(d.skiradar) : null;
-  stations[d.slug] = entreeDirect(s);
+const sortie = {};
+let bulletins = 0;
+for (const s of stations) {
+  if (!s.skiradar) continue;
+  sortie[s.slug] = entreeDirect(parId.get(s.skiradar));
+  if (sortie[s.slug].bulletin) bulletins++;
 }
 
 fs.mkdirSync("public/data", { recursive: true });
-fs.writeFileSync(SORTIE, JSON.stringify({ genereLe: new Date().toISOString(), source: "skiradar.fr", stations }, null, 1));
-for (const [slug, v] of Object.entries(stations)) {
-  const b = v.bulletin;
-  console.log(slug.padEnd(12), b ? `pistes ${b.pistesOuvertes}/${b.pistesTotal}, remontées ${b.remonteesOuvertes}/${b.remonteesTotal}, neige ${b.neigeBasCm}-${b.neigeHautCm} cm, relevé ${b.releveLe}` : "pas de bulletin");
-}
+fs.writeFileSync(SORTIE, JSON.stringify({ genereLe: new Date().toISOString(), source: "skiradar.fr", stations: sortie }));
+console.log(`${SORTIE} : ${Object.keys(sortie).length} stations, ${bulletins} bulletins du jour, ${(fs.statSync(SORTIE).size / 1e3).toFixed(0)} Ko`);

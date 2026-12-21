@@ -789,3 +789,91 @@ body {
   height: 1.1rem;
   accent-color: var(--ardoise);
 }
+
+/* Bouton loupe : même hauteur que les autres boutons de la barre */
+.bouton-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 0.55rem;
+  padding-right: 0.55rem;
+}
+
+/* Recherche de station, sous la barre */
+.recherche {
+  position: fixed;
+  z-index: 4;
+  top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+  right: 12px;
+  width: min(340px, calc(100% - 24px));
+  padding: 0.5rem;
+  background: var(--blanc);
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(31, 42, 54, 0.28);
+}
+
+.recherche[hidden] {
+  display: none;
+}
+
+.recherche input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  font: 1rem var(--police); /* 16 px : évite le zoom automatique d'iOS sur le champ */
+  color: var(--ardoise);
+  border: 1.5px solid var(--givre);
+  border-radius: 6px;
+}
+
+.recherche input:focus {
+  outline: 2px solid var(--balise);
+  border-color: var(--ardoise);
+}
+
+.recherche ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recherche li button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.6rem 0.5rem;
+  font: 600 0.95rem var(--police);
+  color: var(--ardoise);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--givre);
+  cursor: pointer;
+}
+
+.recherche li:last-child button {
+  border-bottom: 0;
+}
+
+.recherche li button:hover,
+.recherche li button:focus-visible {
+  background: var(--neige);
+}
+
+.recherche li button span {
+  font-weight: 400;
+  color: var(--granit);
+  white-space: nowrap;
+}
+
+.recherche li.vide {
+  padding: 0.6rem 0.5rem;
+  color: var(--granit);
+}
+
+/* Grand domaine auquel la station est reliée */
+.relie {
+  margin: -0.6rem 0 1rem;
+  font-size: 0.95rem;
+  color: var(--granit);
+}

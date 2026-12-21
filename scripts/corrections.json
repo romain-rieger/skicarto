@@ -1,0 +1,46 @@
+{
+  "description": "Corrections manuelles de la sélection automatique (scripts/build-data.mjs), indexées par identifiant OpenSkiMap. Champs possibles : slug, nom, skiradar (identifiant de la fiche skiradar.fr, ou null pour n'en associer aucune), site, exclure (true), remarque.",
+  "saison": "2026-2027",
+  "stations": {
+    "1164f5d49e7b6c2d5f7ae7db3943116e7e15438e": {
+      "slug": "alpe-d-huez",
+      "nom": "Alpe d'Huez Grand Domaine",
+      "skiradar": "alpe-d-huez"
+    },
+    "0476a1aa89a08fae0039137271c0f9dd37b5d96f": {
+      "slug": "les-2-alpes",
+      "nom": "Les 2 Alpes",
+      "skiradar": "les-deux-alpes"
+    },
+    "93786d96853572c25eee46045a183144e3652788": {
+      "slug": "la-grave",
+      "nom": "La Grave",
+      "skiradar": null,
+      "remarque": "La fiche SkiRadar « la-grave » compte aussi Le Chazelet (37 pistes) ; ici le domaine est celui des téléphériques des glaciers, non balisé."
+    },
+    "cfbdf0c0870e8baf8c048438de3175df84e88082": {
+      "slug": "col-d-ornon",
+      "nom": "Col d'Ornon"
+    },
+    "064c258440982ec02bbffeb24ad3acffc7fa5ef0": {
+      "exclure": true,
+      "remarque": "La Thuile (Italie) : domaine étranger, communes françaises seulement voisines."
+    },
+    "5c965369d0727ccd79ab98ae91909542a33c7fe6": {
+      "exclure": true,
+      "remarque": "Claviere (Italie) : domaine étranger, communes françaises seulement voisines."
+    },
+    "304d72fa57c50cd759b4ebeff3e48dbee4789b17": {
+      "exclure": true,
+      "remarque": "Candanchú (Espagne) : domaine étranger, communes françaises seulement voisines."
+    },
+    "44e5bfbfe3e11ad75d642cc4225aaab79a936d91": {
+      "exclure": true,
+      "remarque": "Torgon (Suisse) : domaine étranger, communes françaises seulement voisines."
+    },
+    "0345d73f7a4bf0f49815ccb16306a3ec6371544b": {
+      "skiradar": "les-saisies",
+      "remarque": "Espace Diamant : la fiche des Saisies, plus grande station du domaine, plutôt que celle de Bisanne 1500."
+    }
+  }
+}

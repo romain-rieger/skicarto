@@ -46,6 +46,14 @@ export const TEXTES = {
     gratuitPour: "Gratuit :",
     notePrix: "Prix indicatifs de la saison 2026-2027, relevés sur le site de la station.",
     voirTarifs: "Voir les tarifs",
+    notePrixSkiradar: (nom: string | null, origine: string | null, saison: string | null) =>
+      `Prix publiés par skiradar.fr${nom ? ` pour le forfait « ${nom} »` : ""}, d'après ${
+        origine === "anmsm" ? "l'Association nationale des maires des stations de montagne (ANMSM)" : "le site de la station"
+      } ; ${saison ? `saison ${saison}` : "saison non précisée"}.`,
+    relieA: (nom: string, km: number) => `Relié à ${nom}${km ? ` · ${km} km de pistes` : ""}`,
+    rechercher: "Rechercher une station",
+    aucuneStation: "Aucune station trouvée",
+    groupeStations: (n: number) => `${n} stations : zoomer`,
     photo: "Aérien",
     titre3D: "Afficher le relief en 3D",
     titrePhoto: "Afficher les photos aériennes IGN",
@@ -152,6 +160,14 @@ export const TEXTES = {
     gratuitPour: "Free:",
     notePrix: "Indicative 2026-2027 prices, taken from the resort website.",
     voirTarifs: "See prices",
+    notePrixSkiradar: (nom: string | null, origine: string | null, saison: string | null) =>
+      `Prices published by skiradar.fr${nom ? ` for the “${nom}” pass` : ""}, from ${
+        origine === "anmsm" ? "the French mountain resort mayors' association (ANMSM)" : "the resort website"
+      }; ${saison ? `${saison} season` : "season not stated"}.`,
+    relieA: (nom: string, km: number) => `Linked to ${nom}${km ? ` · ${km} km of runs` : ""}`,
+    rechercher: "Search for a resort",
+    aucuneStation: "No resort found",
+    groupeStations: (n: number) => `${n} resorts: zoom in`,
     photo: "Aerial",
     titre3D: "Show the terrain in 3D",
     titrePhoto: "Show IGN aerial photos",

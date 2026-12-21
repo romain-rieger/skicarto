@@ -1,6 +1,6 @@
 // Règles d'affichage de la fiche station (fonctions pures, sans carte ni navigateur).
 import { describe, expect, it } from "vitest";
-import { celluleNeige, comptagePistes, comptageRemontees, degres, echapper, formaterEuros, lienSur, partOuverte, pistesOuvertes } from "../src/logique";
+import { celluleNeige, comptagePistes, comptageRemontees, degres, echapper, formaterEuros, lienSur, partOuverte, pistesOuvertes, PALIERS_PASTILLE, expressionRayon, prixAffiches, rayonPastille, rechercherStations, stationsVisibles } from "../src/logique";
 
 const osm = { verte: 14, bleue: 45, rouge: 18, noire: 11 };
 const station = (officiel: any = null) => ({ officiel, pistesOsm: osm, kmTotal: 180.4 });
@@ -155,5 +155,59 @@ describe("pistesOuvertes : total des pistes ouvertes du jour", () => {
   });
   it("renvoie null sans aucune information d'ouverture", () => {
     expect(pistesOuvertes(null, null)).toBeNull();
+  });
+});
+
+describe("rayonPastille : taille du point selon les km de pistes", () => {
+  it("grossit avec le domaine, du petit téléski au grand domaine", () => {
+    expect(rayonPastille(0)).toBe(4);
+    expect(rayonPastille(10)).toBeGreaterThan(rayonPastille(2));
+    expect(rayonPastille(150)).toBeGreaterThan(rayonPastille(50));
+    expect(rayonPastille(5000)).toBe(15);
+  });
+  it("correspond à l'expression MapLibre utilisée par la carte", () => {
+    expect(expressionRayon()).toEqual(["interpolate", ["linear"], ["get", "kmTotal"], ...PALIERS_PASTILLE.flat()]);
+  });
+});
+
+describe("stationsVisibles : stations dont le domaine touche la vue", () => {
+  const st = (slug: string, bbox: number[]) => ({ slug, bbox });
+  it("garde les domaines qui recoupent la vue, même en partie", () => {
+    const liste = [st("dedans", [6.0, 45.0, 6.1, 45.1]), st("bord", [6.45, 45.0, 6.6, 45.1]), st("loin", [7.0, 46.0, 7.1, 46.1])];
+    expect(stationsVisibles(liste, [5.9, 44.9, 6.5, 45.2]).map((s) => s.slug)).toEqual(["dedans", "bord"]);
+  });
+});
+
+describe("rechercherStations : recherche par nom", () => {
+  const liste = [
+    { nom: "Méribel", kmTotal: 137 },
+    { nom: "Les Ménuires", kmTotal: 111 },
+    { nom: "Saint-Martin-de-Belleville", kmTotal: 20 },
+    { nom: "Valmeinier", kmTotal: 30 },
+  ];
+  it("ignore accents et majuscules", () => {
+    expect(rechercherStations(liste, "meri").map((s) => s.nom)).toEqual(["Méribel"]);
+    expect(rechercherStations(liste, "MENUIRES").map((s) => s.nom)).toEqual(["Les Ménuires"]);
+  });
+  it("met d'abord les noms qui commencent par le texte, puis les plus grands domaines", () => {
+    expect(rechercherStations(liste, "me").map((s) => s.nom)).toEqual(["Méribel", "Les Ménuires", "Valmeinier"]);
+  });
+  it("ne renvoie rien pour moins de deux lettres", () => {
+    expect(rechercherStations(liste, "m")).toEqual([]);
+  });
+});
+
+describe("prixAffiches : tableau annuel d'abord, sinon prix publiés par SkiRadar", () => {
+  const forfait = { journee: 58, sixJours: 336.5, saison: 1127.5, enfantJournee: 47, nom: "Espace Alpe d'Huez", source: "https://x.fr", releveLe: "2026-12-08T18:00:00Z", saisonForfait: "2026-2027" };
+  it("prend le tableau annuel s'il existe", () => {
+    const tableau = { adulte_demi_journee: 59, adulte_journee: 68, adulte_6_jours: 336.5, adulte_saison: 1127.5 } as any;
+    expect(prixAffiches(tableau, forfait)?.source).toBe("tableau");
+  });
+  it("reprend sinon le forfait SkiRadar, avec son nom", () => {
+    const p = prixAffiches(null, forfait);
+    expect(p).toMatchObject({ source: "skiradar", demiJournee: null, journee: 58, sixJours: 336.5, saison: 1127.5, enfant: 47, nomForfait: "Espace Alpe d'Huez" });
+  });
+  it("renvoie null sans aucun prix", () => {
+    expect(prixAffiches(null, null)).toBeNull();
   });
 });

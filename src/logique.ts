@@ -27,7 +27,20 @@ export interface Bulletin {
   derniereChute: string | null;
   parNiveau: Record<string, { ouvertes: number | null; total: number | null }> | null;
 }
+// Forfait adulte publié par SkiRadar (direct.json).
+export interface Forfait {
+  journee: number | null;
+  sixJours: number | null;
+  saison: number | null;
+  enfantJournee: number | null;
+  nom: string | null;
+  origine: string | null;
+  source: string | null;
+  releveLe: string | null;
+  saisonForfait: string | null;
+}
 export interface Direct {
+  forfait?: Forfait | null;
   fiche: string | null;
   chiffres: { vertes: number | null; bleues: number | null; rouges: number | null; noires: number | null; km: number | null } | null;
   bulletin: Bulletin | null;
@@ -127,4 +140,77 @@ export function partOuverte(ouvertes: number | null, total: number | null): numb
 export function pistesOuvertes(parCouleur: Record<Couleur, number | null> | null, totalBulletin: number | null): number | null {
   const valeurs = parCouleur ? COULEURS.map((c) => parCouleur[c]).filter((v): v is number => v != null) : [];
   return valeurs.length ? valeurs.reduce((a, b) => a + b, 0) : totalBulletin;
+}
+
+// Taille du point d'une station selon ses km de pistes : [km, rayon en px], interpolés.
+export const PALIERS_PASTILLE: [number, number][] = [
+  [0, 4],
+  [10, 6],
+  [50, 9],
+  [150, 12],
+  [400, 15],
+];
+export function rayonPastille(km: number): number {
+  const p = PALIERS_PASTILLE;
+  if (km <= p[0][0]) return p[0][1];
+  for (let i = 1; i < p.length; i++) {
+    const [k1, r1] = p[i];
+    const [k0, r0] = p[i - 1];
+    if (km <= k1) return r0 + ((km - k0) / (k1 - k0)) * (r1 - r0);
+  }
+  return p[p.length - 1][1];
+}
+export function expressionRayon(): unknown[] {
+  return ["interpolate", ["linear"], ["get", "kmTotal"], ...PALIERS_PASTILLE.flat()];
+}
+
+// Stations dont le domaine [ouest, sud, est, nord] recoupe la vue de la carte.
+export function stationsVisibles<T extends { bbox: number[] }>(stations: T[], vue: number[]): T[] {
+  const [o, s, e, n] = vue;
+  return stations.filter((x) => x.bbox[0] <= e && x.bbox[2] >= o && x.bbox[1] <= n && x.bbox[3] >= s);
+}
+
+// Recherche par nom, sans tenir compte des accents ni des majuscules :
+// noms qui commencent par le texte d'abord, puis les plus grands domaines.
+const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export function rechercherStations<T extends { nom: string; kmTotal: number }>(stations: T[], texte: string, max = 8): T[] {
+  const q = sansAccent(texte.trim());
+  if (q.length < 2) return [];
+  return stations
+    .map((s) => ({ s, i: sansAccent(s.nom).indexOf(q) }))
+    .filter((x) => x.i >= 0)
+    .sort((a, b) => Number(b.i === 0) - Number(a.i === 0) || b.s.kmTotal - a.s.kmTotal)
+    .slice(0, max)
+    .map((x) => x.s);
+}
+
+// Prix affichés : tableau annuel relevé sur le site de la station, sinon forfait publié par SkiRadar.
+export interface PrixTableau {
+  adulte_demi_journee: number | null;
+  adulte_journee: number | null;
+  adulte_6_jours: number | null;
+  adulte_saison: number | null;
+}
+export function prixAffiches(tableau: PrixTableau | null, forfait: Forfait | null | undefined) {
+  if (tableau) {
+    return {
+      source: "tableau" as const,
+      demiJournee: tableau.adulte_demi_journee,
+      journee: tableau.adulte_journee,
+      sixJours: tableau.adulte_6_jours,
+      saison: tableau.adulte_saison,
+      enfant: null,
+      nomForfait: null,
+    };
+  }
+  if (!forfait) return null;
+  return {
+    source: "skiradar" as const,
+    demiJournee: null,
+    journee: forfait.journee,
+    sixJours: forfait.sixJours,
+    saison: forfait.saison,
+    enfant: forfait.enfantJournee,
+    nomForfait: forfait.nom,
+  };
 }
