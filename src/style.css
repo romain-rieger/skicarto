@@ -30,6 +30,28 @@ body {
   inset: 0;
 }
 
+/* Appli installée sur iPhone : « bottom: 0 » laisse une bande vide sous la carte.
+   « lvh » prend toute la hauteur de l'écran. Pas dans Safari, où le bas de la carte
+   passerait sous la barre d'outils. */
+@media (display-mode: standalone) {
+  #carte {
+    bottom: auto;
+    height: 100lvh;
+  }
+}
+
+/* Zone de la barre d'état (heure, batterie) sur iPhone : une bande unie, sinon iOS y affiche
+   la carte floutée. Hauteur nulle sur ordinateur. */
+.bande-statut {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--ardoise);
+}
+
 :focus-visible {
   outline: 3px solid var(--balise);
   outline-offset: 2px;
@@ -38,7 +60,7 @@ body {
 /* Barre supérieure */
 .barre {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(12px, calc(env(safe-area-inset-top) + 8px));
   left: 12px;
   right: 12px;
   display: flex;
@@ -501,7 +523,7 @@ body {
 
 @media (max-width: 759px) {
   .gestes {
-    top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+    top: calc(max(12px, calc(env(safe-area-inset-top) + 8px)) + 48px);
     bottom: auto;
     left: 12px;
     right: 12px;
@@ -677,7 +699,7 @@ body {
 
 @media (max-width: 759px) {
   .position {
-    top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+    top: calc(max(12px, calc(env(safe-area-inset-top) + 8px)) + 48px);
     bottom: auto;
     left: 12px;
     right: 12px;

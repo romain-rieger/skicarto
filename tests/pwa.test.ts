@@ -54,3 +54,17 @@ describe("service worker", () => {
     expect(sw).toMatch(/direct\.json[\s\S]*reseauDabord/);
   });
 });
+
+describe("affichage plein écran sur iPhone (appli installée)", () => {
+  const css = fs.readFileSync("src/style.css", "utf8");
+  const regle = (selecteur: string) => css.match(new RegExp(`\\n${selecteur.replace(".", "\\.")} \\{([^}]*)\\}`))?.[1] ?? "";
+  it("une bande opaque couvre la zone de la barre d'état, pour que la carte n'y apparaisse pas floutée", () => {
+    expect(html).toContain('class="bande-statut"');
+    const bande = regle(".bande-statut");
+    expect(bande).toMatch(/height:\s*env\(safe-area-inset-top/);
+    expect(bande).toMatch(/background:/);
+  });
+  it("en appli installée, la carte occupe toute la hauteur de l'écran, jusqu'en bas", () => {
+    expect(css).toMatch(/@media \(display-mode: standalone\) \{\s*#carte \{[^}]*height: 100lvh/);
+  });
+});
