@@ -576,3 +576,111 @@ body {
   height: 100%;
   background: #7a3e9d;
 }
+
+/* Panneau « Ma position » */
+.position {
+  position: fixed;
+  z-index: 3;
+  left: 12px;
+  bottom: 36px;
+  width: 330px;
+  padding: 0.8rem 1rem 0.9rem;
+  color: var(--ardoise);
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(31, 42, 54, 0.25);
+  font: 0.9rem/1.35 var(--police);
+}
+
+.position h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.mesures {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 0.5rem 0.8rem;
+  margin: 0 0 0.7rem;
+}
+
+.mesures div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.mesures .large {
+  grid-column: 1 / -1;
+}
+
+.mesures dt {
+  font-size: 0.8rem;
+  color: var(--granit);
+}
+
+.mesures dd {
+  margin: 0;
+  font: 700 1.15rem var(--police-chiffres);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mesures .precision {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--granit);
+}
+
+.actions-secours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.actions-secours > * {
+  display: block;
+  padding: 0.6rem 0.5rem;
+  font: 600 0.95rem var(--police);
+  text-align: center;
+  text-decoration: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.bouton-copier {
+  grid-column: 1 / -1;
+  color: var(--blanc);
+  background: var(--ardoise);
+  border: 0;
+}
+
+.bouton-appel {
+  color: var(--blanc);
+  background: #c4161c;
+}
+
+.bouton-sms {
+  color: #c4161c;
+  background: var(--blanc);
+  border: 1.5px solid #c4161c;
+}
+
+@media (min-width: 760px) {
+  .fiche:not([hidden]) ~ .position,
+  .position {
+    left: auto;
+    right: 56px;
+  }
+}
+
+@media (max-width: 759px) {
+  .position {
+    top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+    bottom: auto;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

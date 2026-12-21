@@ -22,6 +22,7 @@ import {
   type Direct,
   type Officiel,
 } from "./logique";
+import { lienSms, majRecord, texteAlerte, vitesseKmh, type Point, type RecordJour } from "./position";
 
 // Données d'une station, telles que produites par scripts/build-data.mjs.
 interface Station {
@@ -147,6 +148,14 @@ const carte = new maplibregl.Map({
 });
 carte.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
 carte.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+
+// Ma position : bouton de centrage sur le point GPS (suivi continu) et panneau des mesures.
+const geoloc = new maplibregl.GeolocateControl({
+  positionOptions: { enableHighAccuracy: true, maximumAge: 0 },
+  trackUserLocation: true,
+  showAccuracyCircle: true,
+});
+carte.addControl(geoloc, "bottom-right");
 
 // Étiquettes des pistes et remontées : gras, plus grandes en zoomant, tournées vers l'écran en 3D.
 const STYLE_ETIQUETTE = {
@@ -683,6 +692,7 @@ function appliquerLangue() {
   document.getElementById("fermer")!.setAttribute("aria-label", t.fermer);
   document.getElementById("carte")!.setAttribute("aria-label", t.carte);
   rendreGestes();
+  if (!panneauPosition.hidden) rendrePosition();
   if (stationOuverte) rendreFiche(stationOuverte);
 }
 
@@ -749,6 +759,93 @@ carte.on("load", async () => {
     carte.on("mouseenter", couche, () => (carte.getCanvas().style.cursor = "pointer"));
     carte.on("mouseleave", couche, () => (carte.getCanvas().style.cursor = ""));
   }
+});
+
+// Panneau « Ma position » : coordonnées, altitude GPS, vitesse et record du jour, alerte des secours.
+const panneauPosition = document.getElementById("position")!;
+const contenuPosition = document.getElementById("position-contenu")!;
+let dernierPoint: Point | null = null;
+let derniereMesure: { lat: number; lon: number; altitude: number | null; precision: number; t: number } | null = null;
+let vitesseActuelle: number | null = null;
+let erreurPosition = false;
+let panneauFerme = false;
+const jourParis = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); // AAAA-MM-JJ
+let record: RecordJour | null = (() => {
+  try {
+    return JSON.parse(localStorage.getItem("recordVitesse") ?? "null");
+  } catch {
+    return null;
+  }
+})();
+
+function rendrePosition() {
+  const t = TEXTES[langue];
+  document.getElementById("t-position")!.textContent = t.maPosition;
+  document.getElementById("fermer-position")!.setAttribute("aria-label", t.fermer);
+  const m = derniereMesure;
+  const kmh = (v: number | null) => (v == null ? "–" : `${Math.round(v)} km/h`);
+  const maxJour = record && record.jour === jourParis() ? record.max : null;
+  const texte = m ? texteAlerte(m, langue) : "";
+  contenuPosition.innerHTML = `
+    ${erreurPosition ? `<p class="sans-bulletin">${t.positionRefusee}</p>` : ""}
+    ${!m && !erreurPosition ? `<p class="sans-bulletin">${t.positionRecherche}</p>` : ""}
+    ${
+      m
+        ? `<dl class="mesures">
+        <div class="large"><dt>${t.coordonnees}</dt><dd>${m.lat.toFixed(5)}, ${m.lon.toFixed(5)} <span class="precision">±${Math.round(m.precision)} m</span></dd></div>
+        <div><dt>${t.altitudeGps}</dt><dd>${m.altitude != null ? `${nf().format(Math.round(m.altitude))} m` : "–"}</dd></div>
+        <div><dt>${t.vitesse}</dt><dd>${kmh(vitesseActuelle)}</dd></div>
+        <div><dt>${t.vitesseMaxJour}</dt><dd>${kmh(maxJour)}</dd></div>
+      </dl>
+      <div class="actions-secours">
+        <button type="button" class="bouton-copier" data-copier>${t.copierPosition}</button>
+        <a class="bouton-appel" href="tel:112">${t.appeler112}</a>
+        <a class="bouton-sms" href="${lienSms("114", texte)}">${t.sms114}</a>
+      </div>
+      <p class="note">${t.noteSecours}</p>`
+        : ""
+    }`;
+}
+
+geoloc.on("trackuserlocationstart", () => {
+  panneauFerme = false;
+  erreurPosition = false;
+  panneauPosition.hidden = false;
+  gestes.hidden = true;
+  rendrePosition();
+});
+geoloc.on("geolocate", (e) => {
+  const c = e.coords;
+  const point: Point = { lat: c.latitude, lon: c.longitude, t: e.timestamp, precision: c.accuracy, vitesse: c.speed };
+  vitesseActuelle = vitesseKmh(dernierPoint, point);
+  if (point.precision <= 25) dernierPoint = point;
+  derniereMesure = { lat: c.latitude, lon: c.longitude, altitude: c.altitude, precision: c.accuracy, t: e.timestamp };
+  record = majRecord(record, vitesseActuelle, jourParis());
+  if (record) localStorage.setItem("recordVitesse", JSON.stringify(record));
+  erreurPosition = false;
+  if (!panneauFerme) panneauPosition.hidden = false;
+  rendrePosition();
+});
+geoloc.on("error", () => {
+  erreurPosition = true;
+  panneauPosition.hidden = false;
+  rendrePosition();
+});
+document.getElementById("fermer-position")!.addEventListener("click", () => {
+  panneauFerme = true;
+  panneauPosition.hidden = true;
+});
+contenuPosition.addEventListener("click", async (e) => {
+  const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copier]");
+  if (!bouton || !derniereMesure) return;
+  const t = TEXTES[langue];
+  try {
+    await navigator.clipboard.writeText(texteAlerte(derniereMesure, langue));
+    bouton.textContent = t.positionCopiee;
+  } catch {
+    bouton.textContent = t.copieImpossible;
+  }
+  setTimeout(rendrePosition, 2500);
 });
 
 appliquerLangue();
