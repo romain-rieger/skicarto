@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1F2A36" />
+    <meta name="description" content="Carte des stations de ski : pistes, remontées, ouvertures du jour, neige et prix des forfaits." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icones/icone.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icones/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="SkiCarto" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>SkiCarto</title>
+  </head>
+  <body>
+    <div id="carte" aria-label="Carte des domaines skiables"></div>
+
+    <header class="barre">
+      <span class="marque">SkiCarto</span>
+      <div class="commandes">
+        <button id="bouton-gestes" class="bouton-barre" type="button" hidden aria-controls="gestes" aria-expanded="false">?</button>
+        <button id="bouton-3d" class="bouton-barre" type="button" aria-pressed="false">3D</button>
+        <button id="bouton-photo" class="bouton-barre" type="button" aria-pressed="false">Aérien</button>
+        <button id="langue" class="bouton-barre" type="button" aria-label="English">EN</button>
+      </div>
+    </header>
+
+    <aside id="gestes" class="gestes" hidden aria-labelledby="t-gestes">
+      <button id="fermer-gestes" class="fermer-gestes" type="button" aria-label="Fermer">&times;</button>
+      <h2 id="t-gestes"></h2>
+      <dl id="gestes-liste"></dl>
+    </aside>
+
+    <aside id="fiche" class="fiche" hidden aria-live="polite">
+      <button id="fermer" class="fermer" type="button" aria-label="Fermer">&times;</button>
+      <div id="fiche-contenu"></div>
+    </aside>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

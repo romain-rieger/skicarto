@@ -1,0 +1,48 @@
+# SkiCarto
+
+Carte web des domaines skiables français (prototype : massif de l'Oisans).
+Application web installable (PWA), sans serveur : site statique + données préparées à l'avance.
+
+## Commandes
+
+- `npm run dev` : lance la carte en local sur http://127.0.0.1:5173
+- `npm run data` : recalcule les données de la carte (`public/data/`) à partir des fichiers OpenSkiMap de `data-raw/`
+- `npm run direct` : récupère le bulletin du jour (ouvertures, neige, nombre de pistes déclaré) depuis skiradar.fr dans `public/data/direct.json`
+- `npm test` : lance les tests (Vitest, dossier `tests/`)
+- `npm run build` : vérifie les types, lance les tests puis produit la version à publier dans `dist/`
+
+## Publication
+
+Le site est publié sur GitHub Pages par `.github/workflows/publier.yml` :
+à chaque envoi sur `main`, et toutes les 30 minutes pour rafraîchir le bulletin du jour.
+L'appli est installable (PWA) : `public/manifest.webmanifest`, `public/sw.js`, icônes dans `public/icones/`.
+
+Téléchargement des fichiers OpenSkiMap (environ 1 Go, à refaire au plus une fois par jour) :
+
+```bash
+for f in ski_areas runs lifts; do curl -s --compressed -o data-raw/$f.geojson https://tiles.openskimap.org/geojson/$f.geojson; done
+```
+
+## Organisation
+
+- `scripts/zone.json` : liste des domaines affichés et saison en cours
+- `scripts/build-data.mjs` : extraction des domaines, pistes et remontées
+- `donnees/prix-forfaits-<saison>.csv` : prix des forfaits, relevés une fois par an sur les sites des stations
+- `donnees/chiffres-officiels-<saison>.csv` : nombre de pistes et km annoncés par les stations
+- `src/` : code de la carte (MapLibre GL JS, TypeScript)
+
+## Sources et licences
+
+- Pistes et remontées : © contributeurs OpenStreetMap, via OpenSkiMap (licence ODbL)
+- Fond de carte : Plan IGN, Géoplateforme (IGN-F)
+- Photographies aériennes : BD ORTHO IGN, Géoplateforme (IGN-F)
+- Relief 3D : Terrain Tiles (AWS Open Data, encodage terrarium), sans clé
+- Prévisions de neige : Open-Meteo (CC BY 4.0), interrogé depuis le navigateur à l’ouverture d’une fiche
+- Prix et chiffres officiels : sites des stations (lien source dans chaque ligne des tableaux)
+- Ouvertures, neige et nombre de pistes déclarés : skiradar.fr (déclarations des stations à l'ANMSM), réutilisation avec attribution
+
+## Nombre de pistes affiché
+
+1. Chiffres déclarés par la station, via skiradar.fr
+2. À défaut, tableau annuel `donnees/chiffres-officiels-<saison>.csv`
+3. À défaut, estimation OpenStreetMap (une piste = un nom distinct)

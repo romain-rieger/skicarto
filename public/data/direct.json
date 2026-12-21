@@ -1,0 +1,94 @@
+{
+ "genereLe": "2026-12-21T16:23:19.926Z",
+ "source": "skiradar.fr",
+ "stations": {
+  "alpe-d-huez": {
+   "fiche": "https://skiradar.fr/stations/alpe-d-huez",
+   "chiffres": {
+    "vertes": 37,
+    "bleues": 30,
+    "rouges": 29,
+    "noires": 16,
+    "km": 250
+   },
+   "bulletin": {
+    "releveLe": "2026-12-21T10:03:18.000Z",
+    "pistesOuvertes": 68,
+    "pistesTotal": 112,
+    "remonteesOuvertes": 57,
+    "remonteesTotal": 68,
+    "parNiveau": {
+     "vertes": {
+      "ouvertes": 23,
+      "total": 37
+     },
+     "bleues": {
+      "ouvertes": 24,
+      "total": 30
+     },
+     "rouges": {
+      "ouvertes": 18,
+      "total": 29
+     },
+     "noires": {
+      "ouvertes": 3,
+      "total": 16
+     }
+    },
+    "neigeBasCm": 87,
+    "neigeHautCm": 190,
+    "derniereChute": "2026-12-20",
+    "source": "anmsm"
+   }
+  },
+  "les-2-alpes": {
+   "fiche": "https://skiradar.fr/stations/les-deux-alpes",
+   "chiffres": {
+    "vertes": 18,
+    "bleues": 47,
+    "rouges": 17,
+    "noires": 14,
+    "km": 220
+   },
+   "bulletin": {
+    "releveLe": "2026-12-21T09:23:00.000Z",
+    "pistesOuvertes": 56,
+    "pistesTotal": 80,
+    "remonteesOuvertes": 38,
+    "remonteesTotal": 39,
+    "parNiveau": {
+     "vertes": {
+      "ouvertes": 9,
+      "total": 9
+     },
+     "bleues": {
+      "ouvertes": 31,
+      "total": 43
+     },
+     "rouges": {
+      "ouvertes": 13,
+      "total": 19
+     },
+     "noires": {
+      "ouvertes": 3,
+      "total": 9
+     }
+    },
+    "neigeBasCm": 25,
+    "neigeHautCm": 205,
+    "derniereChute": null,
+    "source": "bulletin-station"
+   }
+  },
+  "la-grave": {
+   "fiche": null,
+   "chiffres": null,
+   "bulletin": null
+  },
+  "col-d-ornon": {
+   "fiche": null,
+   "chiffres": null,
+   "bulletin": null
+  }
+ }
+}

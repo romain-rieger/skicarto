@@ -1,0 +1,31 @@
+{
+  "description": "Domaines retenus pour le prototype (massif de l'Oisans). id : identifiant OpenSkiMap ; skiradar : identifiant de la fiche skiradar.fr (null si la station n'y figure pas).",
+  "saison": "2026-2027",
+  "domaines": [
+    {
+      "id": "1164f5d49e7b6c2d5f7ae7db3943116e7e15438e",
+      "slug": "alpe-d-huez",
+      "nom": "Alpe d'Huez Grand Domaine",
+      "skiradar": "alpe-d-huez"
+    },
+    {
+      "id": "0476a1aa89a08fae0039137271c0f9dd37b5d96f",
+      "slug": "les-2-alpes",
+      "nom": "Les 2 Alpes",
+      "skiradar": "les-deux-alpes"
+    },
+    {
+      "id": "93786d96853572c25eee46045a183144e3652788",
+      "slug": "la-grave",
+      "nom": "La Grave",
+      "skiradar": null,
+      "remarque": "La fiche SkiRadar « la-grave » compte aussi Le Chazelet (37 pistes) ; ici le domaine est celui des téléphériques des glaciers, non balisé."
+    },
+    {
+      "id": "cfbdf0c0870e8baf8c048438de3175df84e88082",
+      "slug": "col-d-ornon",
+      "nom": "Col d'Ornon",
+      "skiradar": null
+    }
+  ]
+}

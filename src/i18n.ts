@@ -1,0 +1,213 @@
+// Textes de l'interface en français et en anglais.
+
+export type Langue = "fr" | "en";
+
+export const TEXTES = {
+  fr: {
+    autreLangue: "EN",
+    autreLangueNom: "English",
+    fermer: "Fermer",
+    carte: "Carte des domaines skiables",
+    altitude: "Altitude",
+    pistes: "Pistes",
+    kmPistes: "km de pistes balisées",
+    remontees: "Remontées mécaniques",
+    site: "Site de la station",
+    couleurs: { verte: "Vertes", bleue: "Bleues", rouge: "Rouges", noire: "Noires" },
+    familles: {
+      telepherique: ["téléphérique", "téléphériques"],
+      telecabine: ["télécabine", "télécabines"],
+      telemix: ["télémix", "télémix"],
+      telesiege: ["télésiège", "télésièges"],
+      funiculaire: ["funiculaire", "funiculaires"],
+      teleski: ["téléski", "téléskis"],
+      fil_neige: ["fil neige", "fils neige"],
+      tapis: ["tapis roulant", "tapis roulants"],
+      autre: ["autre", "autres"],
+    },
+    noteDonnees:
+      "Longueurs mesurées sur OpenStreetMap. Elles peuvent différer des chiffres annoncés par la station.",
+    noteOfficiel: "Nombre de pistes annoncé par la station pour la saison 2026-2027.",
+    pistesBalisees: "pistes balisées",
+    pistesEstimees: "pistes environ",
+    ouverteSg: "ouverte",
+    ouvertesPl: "ouvertes",
+    noteStation: "Nombre de pistes déclaré par la station (source : skiradar.fr).",
+    noteEstimation: "Estimation à partir d'OpenStreetMap : chaque nom de piste compte pour une piste.",
+    nonBalise: "Domaine de haute montagne non balisé : pas de décompte de pistes.",
+    forfaitAdulte: "Forfait adulte",
+    demiJournee: "½ journée",
+    journee: "Journée",
+    sixJours: "6 jours",
+    saison: "Saison",
+    enfant: "Enfant",
+    senior: "Senior",
+    gratuitMot: "gratuit",
+    gratuitPour: "Gratuit :",
+    notePrix: "Prix indicatifs de la saison 2026-2027, relevés sur le site de la station.",
+    voirTarifs: "Voir les tarifs",
+    photo: "Aérien",
+    titre3D: "Afficher le relief en 3D",
+    titrePhoto: "Afficher les photos aériennes IGN",
+    gestesTitre: "Navigation en 3D",
+    remonteesMot: ["remontée", "remontées"],
+    traitRemontee: "Tracé violet sur la carte",
+    noteRemonteesStation: (n: number) =>
+      `Total et ouvertures déclarés par la station (source : skiradar.fr). Répartition par type d'après OpenStreetMap, qui recense ${n} remontées, dont certaines hors service ou de liaison. Tracé violet sur la carte.`,
+    noteRemonteesOsm: "Remontées recensées sur OpenStreetMap. Tracé violet sur la carte.",
+    gestesSouris: [
+      ["Se déplacer", "clic gauche et glisser"],
+      ["Incliner, pivoter", "clic droit et glisser, ou Ctrl et glisser"],
+      ["Zoomer", "molette"],
+      ["Revenir au nord", "clic sur la boussole, en bas à droite"],
+    ],
+    gestesDoigts: [
+      ["Se déplacer", "glisser un doigt"],
+      ["Zoomer", "écarter ou pincer deux doigts"],
+      ["Pivoter", "tourner deux doigts"],
+      ["Incliner", "glisser deux doigts vers le haut ou le bas"],
+    ],
+    previsions: "Prévisions de neige",
+    neigeHaut: "Neige en haut",
+    neigeBas: "Neige en bas",
+    tempHaut: "Temp. en haut",
+    aujourdhuiCourt: "Auj.",
+    chargementPrevisions: "Chargement des prévisions…",
+    previsionsIndisponibles: "Prévisions indisponibles pour le moment.",
+    notePrevisions: (haut: string, bas: string) =>
+      `Neige fraîche prévue par jour, en cm, à ${haut} m et ${bas} m ; températures minimale et maximale à ${haut} m. Source :`,
+    survoler: "Survoler le domaine en 3D",
+    arreterSurvol: "Arrêter le survol",
+    aujourdhui: "Aujourd'hui",
+    remonteesOuvertes: "remontées ouvertes",
+    pistesOuvertes: "pistes ouvertes",
+    neige: "Neige",
+    enBas: "en bas",
+    enHaut: "en haut",
+    derniereChute: "Dernière chute de neige le",
+    releveAujourdhui: "Relevé aujourd'hui à",
+    releveLe: "Relevé le",
+    source: "Source :",
+    pasDeBulletin: "Aucun bulletin d'ouverture publié aujourd'hui. Consultez le site de la station.",
+    bulletinIndisponible: "Bulletin du jour indisponible pour le moment.",
+    erreurDonnees: "Les données des stations n'ont pas pu être chargées. Rechargez la page.",
+  },
+  en: {
+    autreLangue: "FR",
+    autreLangueNom: "Français",
+    fermer: "Close",
+    carte: "Ski area map",
+    altitude: "Elevation",
+    pistes: "Runs",
+    kmPistes: "km of marked runs",
+    remontees: "Lifts",
+    site: "Resort website",
+    couleurs: { verte: "Green", bleue: "Blue", rouge: "Red", noire: "Black" },
+    familles: {
+      telepherique: ["cable car", "cable cars"],
+      telecabine: ["gondola", "gondolas"],
+      telemix: ["chair-gondola", "chair-gondolas"],
+      telesiege: ["chairlift", "chairlifts"],
+      funiculaire: ["funicular", "funiculars"],
+      teleski: ["drag lift", "drag lifts"],
+      fil_neige: ["rope tow", "rope tows"],
+      tapis: ["magic carpet", "magic carpets"],
+      autre: ["other", "other"],
+    },
+    noteDonnees: "Lengths measured on OpenStreetMap. They may differ from the figures published by the resort.",
+    noteOfficiel: "Number of runs published by the resort for the 2026-2027 season.",
+    pistesBalisees: "marked runs",
+    pistesEstimees: "runs (approx.)",
+    ouverteSg: "open",
+    ouvertesPl: "open",
+    noteStation: "Number of runs declared by the resort (source: skiradar.fr).",
+    noteEstimation: "Estimate from OpenStreetMap: each run name counts as one run.",
+    nonBalise: "Unmarked high-mountain area: no run count.",
+    forfaitAdulte: "Adult lift pass",
+    demiJournee: "½ day",
+    journee: "1 day",
+    sixJours: "6 days",
+    saison: "Season",
+    enfant: "Child",
+    senior: "Senior",
+    gratuitMot: "free",
+    gratuitPour: "Free:",
+    notePrix: "Indicative 2026-2027 prices, taken from the resort website.",
+    voirTarifs: "See prices",
+    photo: "Aerial",
+    titre3D: "Show the terrain in 3D",
+    titrePhoto: "Show IGN aerial photos",
+    gestesTitre: "Moving around in 3D",
+    remonteesMot: ["lift", "lifts"],
+    traitRemontee: "Purple line on the map",
+    noteRemonteesStation: (n: number) =>
+      `Total and openings declared by the resort (source: skiradar.fr). Breakdown by type from OpenStreetMap, which lists ${n} lifts, some of them disused or link lifts. Purple line on the map.`,
+    noteRemonteesOsm: "Lifts listed on OpenStreetMap. Purple line on the map.",
+    gestesSouris: [
+      ["Pan", "left-click and drag"],
+      ["Tilt, rotate", "right-click and drag, or Ctrl and drag"],
+      ["Zoom", "scroll wheel"],
+      ["Back to north", "click the compass, bottom right"],
+    ],
+    gestesDoigts: [
+      ["Pan", "drag one finger"],
+      ["Zoom", "spread or pinch two fingers"],
+      ["Rotate", "twist two fingers"],
+      ["Tilt", "drag two fingers up or down"],
+    ],
+    previsions: "Snow forecast",
+    neigeHaut: "Snow at the top",
+    neigeBas: "Snow at the bottom",
+    tempHaut: "Temp. at the top",
+    aujourdhuiCourt: "Today",
+    chargementPrevisions: "Loading the forecast…",
+    previsionsIndisponibles: "Forecast unavailable at the moment.",
+    notePrevisions: (haut: string, bas: string) =>
+      `Fresh snow forecast per day, in cm, at ${haut} m and ${bas} m; minimum and maximum temperatures at ${haut} m. Source:`,
+    survoler: "Fly over the ski area in 3D",
+    arreterSurvol: "Stop the flyover",
+    aujourdhui: "Today",
+    remonteesOuvertes: "lifts open",
+    pistesOuvertes: "runs open",
+    neige: "Snow",
+    enBas: "at the bottom",
+    enHaut: "at the top",
+    derniereChute: "Last snowfall on",
+    releveAujourdhui: "Reported today at",
+    releveLe: "Reported on",
+    source: "Source:",
+    pasDeBulletin: "No opening report published today. Check the resort website.",
+    bulletinIndisponible: "Today's report is not available at the moment.",
+    erreurDonnees: "Resort data could not be loaded. Reload the page.",
+  },
+} as const;
+
+// Le stockage local peut être bloqué par le navigateur (cookies refusés) : on s'en passe alors.
+export function langueInitiale(): Langue {
+  let memo: string | null = null;
+  try {
+    memo = localStorage.getItem("langue");
+  } catch {
+    memo = null;
+  }
+  if (memo === "fr" || memo === "en") return memo;
+  return (navigator.language ?? "").toLowerCase().startsWith("fr") ? "fr" : "en";
+}
+
+export function memoriserLangue(langue: Langue) {
+  try {
+    localStorage.setItem("langue", langue);
+  } catch {
+    // choix non mémorisé : la langue du navigateur reprendra à la prochaine visite
+  }
+}
+
+// Les tranches d'âge du tableau des prix sont saisies en français ; traduction pour l'anglais.
+export function ages(texte: string, langue: Langue): string {
+  if (langue === "fr") return texte;
+  return texte
+    .replace(/moins de (\d+) ans/g, "under $1")
+    .replace(/(\d+) ans et plus/g, "$1 and over")
+    .replace(/(\d+)-(\d+) ans/g, "$1-$2 years")
+    .replace(/ et /g, " and ");
+}

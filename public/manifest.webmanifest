@@ -1,0 +1,16 @@
+{
+  "name": "SkiCarto",
+  "short_name": "SkiCarto",
+  "description": "Carte des stations de ski : pistes, remontées, ouvertures du jour, neige et prix des forfaits.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f2a36",
+  "theme_color": "#1f2a36",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

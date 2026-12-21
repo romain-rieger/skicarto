@@ -1,0 +1,759 @@
+import * as maplibregl from "maplibre-gl";
+import type { MapGeoJSONFeature, MapMouseEvent } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+// Fichier du « worker » MapLibre (calculs en arrière-plan) : déclaré explicitement
+// pour que Vite le copie dans la version publiée.
+import urlWorker from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import "@fontsource/barlow/400.css";
+import "@fontsource/barlow/600.css";
+import "@fontsource/barlow-semi-condensed/600.css";
+import "@fontsource/barlow-semi-condensed/700.css";
+import "./style.css";
+import { TEXTES, ages, langueInitiale, memoriserLangue, type Langue } from "./i18n";
+import {
+  celluleNeige,
+  comptagePistes,
+  comptageRemontees,
+  degres,
+  echapper,
+  formaterEuros,
+  lienSur,
+  type Couleur,
+  type Direct,
+  type Officiel,
+} from "./logique";
+
+// Données d'une station, telles que produites par scripts/build-data.mjs.
+interface Station {
+  id: string;
+  slug: string;
+  nom: string;
+  site: string | null;
+  altMin: number | null;
+  altMax: number | null;
+  km: Record<"verte" | "bleue" | "rouge" | "noire", number>;
+  kmTotal: number;
+  remontees: Record<string, number>;
+  nbRemontees: number;
+  prix: Prix | null;
+  pistesOsm: Record<Couleur, number>;
+  officiel: Officiel | null;
+  vue: { centre: [number, number]; cap: number } | null;
+}
+
+// Tableaux annuels (donnees/*.csv) : prix des forfaits et chiffres annoncés par la station.
+interface Prix {
+  adulte_demi_journee: number | null;
+  adulte_journee: number | null;
+  adulte_6_jours: number | null;
+  adulte_saison: number | null;
+  enfant_journee: number | null;
+  enfant_ages: string | null;
+  senior_journee: number | null;
+  senior_ages: string | null;
+  gratuit: string | null;
+  date_releve: string;
+  source: string;
+}
+
+
+const COULEURS_PISTES = {
+  verte: "#1E9E4A",
+  bleue: "#1F6FD1",
+  rouge: "#D7263D",
+  noire: "#000000",
+  itineraire: "#E8890C",
+  autre: "#7A8794",
+};
+const ORDRE_FAMILLES = [
+  "telepherique",
+  "telecabine",
+  "telemix",
+  "telesiege",
+  "funiculaire",
+  "teleski",
+  "fil_neige",
+  "tapis",
+  "autre",
+] as const;
+const ZOOM_DETAIL = 11.5;
+const BASE = import.meta.env.BASE_URL;
+
+maplibregl.setWorkerUrl(urlWorker);
+
+let langue: Langue = langueInitiale();
+let stations: Station[] = [];
+let stationOuverte: Station | null = null;
+
+let direct: Record<string, Direct> | null = null;
+
+
+async function chargerDirect() {
+  try {
+    const r = await fetch(`${BASE}data/direct.json`, { cache: "no-cache" });
+    if (r.ok) direct = (await r.json()).stations;
+  } catch {
+    direct = null; // la fiche signale simplement l'absence de bulletin
+  }
+  if (stationOuverte) rendreFiche(stationOuverte);
+}
+
+// Fond de carte : Plan IGN (Géoplateforme, données publiques, sans clé).
+const tuilesIGN = (couche: string, format: string, grille = "PM") =>
+  `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${couche}&STYLE=normal&TILEMATRIXSET=${grille}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${format}`;
+
+const carte = new maplibregl.Map({
+  container: "carte",
+  center: [6.12, 45.06],
+  zoom: 10,
+  minZoom: 6,
+  maxZoom: 17,
+  maxPitch: 75,
+  attributionControl: { compact: true },
+  style: {
+    version: 8,
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources: {
+      plan: {
+        type: "raster",
+        tiles: [tuilesIGN("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png")],
+        tileSize: 256,
+        maxzoom: 18,
+        attribution: '<a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN-F / Géoplateforme</a>',
+      },
+      // Photographies aériennes IGN (BD ORTHO), données publiques sans clé.
+      photo: {
+        type: "raster",
+        tiles: [tuilesIGN("ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg", "PM_0_19")],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: '<a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN-F / Géoplateforme</a>',
+      },
+      // Relief : modèle numérique de terrain libre (Terrain Tiles, AWS Open Data), encodage « terrarium ».
+      relief: {
+        type: "raster-dem",
+        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+        encoding: "terrarium",
+        tileSize: 256,
+        maxzoom: 15,
+        attribution: '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>',
+      },
+    },
+    layers: [
+      { id: "plan", type: "raster", source: "plan", paint: { "raster-saturation": -0.35 } },
+      { id: "photo", type: "raster", source: "photo", layout: { visibility: "none" } },
+    ],
+  },
+});
+carte.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+carte.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+
+// Étiquettes des pistes et remontées : gras, plus grandes en zoomant, tournées vers l'écran en 3D.
+const STYLE_ETIQUETTE = {
+  "text-font": ["Noto Sans Bold"],
+  "text-size": ["interpolate", ["linear"], ["zoom"], 13.5, 12, 17, 15] as maplibregl.ExpressionSpecification,
+  "text-pitch-alignment": "viewport" as const,
+  "text-letter-spacing": 0.03,
+  "text-max-angle": 30,
+  "symbol-spacing": 280,
+};
+
+const couleurPiste: maplibregl.ExpressionSpecification = [
+  "match",
+  ["get", "couleur"],
+  "verte",
+  COULEURS_PISTES.verte,
+  "bleue",
+  COULEURS_PISTES.bleue,
+  "rouge",
+  COULEURS_PISTES.rouge,
+  "noire",
+  COULEURS_PISTES.noire,
+  "itineraire",
+  COULEURS_PISTES.itineraire,
+  COULEURS_PISTES.autre,
+];
+
+async function chargerDonnees() {
+  const attribution =
+    '<a href="https://openskimap.org" target="_blank" rel="noopener">OpenSkiMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  carte.addSource("pistes", { type: "geojson", data: `${BASE}data/pistes.geojson`, attribution });
+  carte.addSource("remontees", { type: "geojson", data: `${BASE}data/remontees.geojson` });
+
+  const reponse = await fetch(`${BASE}data/stations.geojson`);
+  if (!reponse.ok) throw new Error(`stations.geojson : ${reponse.status}`);
+  const geo = await reponse.json();
+  stations = geo.features.map((f: { properties: Station }) => f.properties);
+  carte.addSource("stations", { type: "geojson", data: geo });
+
+  // Le point de la station disparaît quand les pistes deviennent visibles.
+  const masquerEnDetail: maplibregl.ExpressionSpecification = ["step", ["zoom"], 1, ZOOM_DETAIL - 1, 0];
+
+  carte.addLayer({
+    id: "pistes-surface",
+    type: "fill",
+    source: "pistes",
+    filter: ["==", ["geometry-type"], "Polygon"],
+    minzoom: ZOOM_DETAIL - 1,
+    paint: { "fill-color": couleurPiste, "fill-opacity": 0.18 },
+  });
+  carte.addLayer({
+    id: "pistes-liseré",
+    type: "line",
+    source: "pistes",
+    filter: ["==", ["geometry-type"], "LineString"],
+    minzoom: ZOOM_DETAIL - 1,
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": "#FFFFFF", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 16, 7] },
+  });
+  carte.addLayer({
+    id: "pistes",
+    type: "line",
+    source: "pistes",
+    filter: ["==", ["geometry-type"], "LineString"],
+    minzoom: ZOOM_DETAIL - 1,
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": couleurPiste,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 16, 4],
+      "line-dasharray": ["case", ["==", ["get", "couleur"], "itineraire"], ["literal", [2, 2]], ["literal", [1, 0]]],
+    },
+  });
+  carte.addLayer({
+    id: "remontees-liseré",
+    type: "line",
+    source: "remontees",
+    minzoom: ZOOM_DETAIL - 1,
+    paint: { "line-color": "#FFFFFF", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 16, 6] },
+  });
+  carte.addLayer({
+    id: "remontees",
+    type: "line",
+    source: "remontees",
+    minzoom: ZOOM_DETAIL - 1,
+    paint: { "line-color": "#7A3E9D", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 16, 2.5] },
+  });
+  carte.addLayer({
+    id: "noms-remontees",
+    type: "symbol",
+    source: "remontees",
+    minzoom: 13.5,
+    layout: {
+      "symbol-placement": "line",
+      "text-field": ["coalesce", ["get", "nom"], ""],
+      ...STYLE_ETIQUETTE,
+    },
+    paint: { "text-color": "#FFFFFF", "text-halo-color": "#7A3E9D", "text-halo-width": 2.2 },
+  });
+  carte.addLayer({
+    id: "noms-pistes",
+    type: "symbol",
+    source: "pistes",
+    minzoom: 14,
+    filter: ["==", ["geometry-type"], "LineString"],
+    layout: {
+      "symbol-placement": "line",
+      "text-field": ["coalesce", ["get", "nom"], ""],
+      ...STYLE_ETIQUETTE,
+    },
+    paint: { "text-color": "#FFFFFF", "text-halo-color": couleurPiste, "text-halo-width": 2.2 },
+  });
+  carte.addLayer({
+    id: "stations-point",
+    type: "circle",
+    source: "stations",
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 6, ZOOM_DETAIL, 9],
+      "circle-color": "#1F2A36",
+      "circle-stroke-color": "#FFFFFF",
+      "circle-stroke-width": 2.5,
+      "circle-opacity": masquerEnDetail,
+      "circle-stroke-opacity": masquerEnDetail,
+    },
+  });
+  carte.addLayer({
+    id: "stations-nom",
+    type: "symbol",
+    source: "stations",
+    layout: {
+      "text-field": ["get", "nom"],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 13, 15],
+      "text-offset": [0, 1.1],
+      "text-anchor": "top",
+      "text-max-width": 9,
+    },
+    paint: { "text-color": "#1F2A36", "text-halo-color": "#FFFFFF", "text-halo-width": 2 },
+  });
+}
+
+// Fiche station
+const fiche = document.getElementById("fiche") as HTMLElement;
+const ficheContenu = document.getElementById("fiche-contenu") as HTMLElement;
+
+const nf = () => new Intl.NumberFormat(langue === "fr" ? "fr-FR" : "en-GB");
+
+// Prévisions de neige : Open-Meteo (gratuit, sans clé), aux altitudes haute et basse du domaine.
+interface Previsions {
+  jours: string[];
+  neigeHaut: number[];
+  neigeBas: number[];
+  tMin: number[];
+  tMax: number[];
+}
+const previsions = new Map<string, { donnees: Previsions | null; lu: number }>();
+const enCours = new Set<string>();
+
+async function chargerPrevisions(s: Station) {
+  if (!s.vue || enCours.has(s.slug)) return;
+  enCours.add(s.slug);
+  const [lon, lat] = s.vue.centre;
+  const haut = s.altMax ?? 2500;
+  const bas = s.altMin ?? 1500;
+  const url =
+    "https://api.open-meteo.com/v1/forecast?" +
+    new URLSearchParams({
+      latitude: `${lat},${lat}`,
+      longitude: `${lon},${lon}`,
+      elevation: `${haut},${bas}`,
+      daily: "snowfall_sum,temperature_2m_min,temperature_2m_max",
+      timezone: "Europe/Paris",
+      forecast_days: "5",
+    });
+  let donnees: Previsions | null = null;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(String(r.status));
+    const [h, b] = await r.json();
+    donnees = {
+      jours: h.daily.time,
+      neigeHaut: h.daily.snowfall_sum,
+      neigeBas: b.daily.snowfall_sum,
+      tMin: h.daily.temperature_2m_min,
+      tMax: h.daily.temperature_2m_max,
+    };
+  } catch (err) {
+    console.warn("Prévisions indisponibles", err);
+  }
+  previsions.set(s.slug, { donnees, lu: Date.now() });
+  enCours.delete(s.slug);
+  if (stationOuverte === s) rendreFiche(s);
+}
+
+function rendrePrevisions(s: Station): string {
+  if (!s.vue) return "";
+  const t = TEXTES[langue];
+  const cache = previsions.get(s.slug);
+  // Les prévisions sont relues au-delà d'une heure.
+  if (!cache || Date.now() - cache.lu > 3600_000) void chargerPrevisions(s);
+  const entete = `<section class="previsions" aria-labelledby="t-prev"><h3 id="t-prev">${t.previsions}</h3>`;
+  if (!cache) return `${entete}<p class="sans-bulletin">${t.chargementPrevisions}</p></section>`;
+  const p = cache.donnees;
+  if (!p) return `${entete}<p class="sans-bulletin">${t.previsionsIndisponibles}</p></section>`;
+
+  const locale = langue === "fr" ? "fr-FR" : "en-GB";
+  const jour = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone: "UTC" });
+  const cm = (v: number) => {
+    const c = celluleNeige(v);
+    return c.fort ? `<span class="fort">${c.texte}</span>` : c.texte;
+  };
+  const deg = degres;
+  const colonnes = (f: (i: number) => string) => p.jours.map((_, i) => `<td>${f(i)}</td>`).join("");
+  return `${entete}
+    <table>
+      <thead><tr><td></td>${p.jours
+        .map((d, i) => `<th scope="col">${i === 0 ? t.aujourdhuiCourt : jour.format(new Date(d + "T00:00:00Z"))}</th>`)
+        .join("")}</tr></thead>
+      <tbody>
+        <tr><th scope="row">${t.neigeHaut}</th>${colonnes((i) => cm(p.neigeHaut[i]))}</tr>
+        <tr><th scope="row">${t.neigeBas}</th>${colonnes((i) => cm(p.neigeBas[i]))}</tr>
+        <tr class="temp"><th scope="row">${t.tempHaut}</th>${colonnes((i) => `${deg(p.tMin[i])}/${deg(p.tMax[i])}°`)}</tr>
+      </tbody>
+    </table>
+    <p class="note">${t.notePrevisions(nf().format(s.altMax ?? 2500), nf().format(s.altMin ?? 1500))}
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
+  </section>`;
+}
+
+function rendreFiche(s: Station) {
+  const t = TEXTES[langue];
+  const couleurs = ["verte", "bleue", "rouge", "noire"] as const;
+  const cp = comptagePistes(s, direct?.[s.slug]);
+  const cr = comptageRemontees(s, direct?.[s.slug]);
+  const parCouleur = cp.parCouleur;
+
+  // Une colonne par couleur : le segment de la bande et, juste dessous, sa valeur.
+  // Largeur proportionnelle au nombre de pistes, avec un minimum lisible.
+  const repartition = couleurs
+    .filter((c) => (parCouleur[c] ?? 0) > 0)
+    .map(
+      (c) => `<li style="flex:${parCouleur[c]}">
+        <span class="segment" style="background:${COULEURS_PISTES[c]}"></span>
+        <span class="chiffre"><span class="pastille" style="background:${COULEURS_PISTES[c]}"></span><span class="valeur">${nf().format(parCouleur[c]!)}</span></span>
+        <span class="libelle">${t.couleurs[c]}</span>
+        ${cp.ouvertes?.[c] != null ? `<span class="libelle ouvertes">${cp.ouvertes[c]} ${cp.ouvertes[c]! > 1 ? t.ouvertesPl : t.ouverteSg}</span>` : ""}</li>`
+    )
+    .join("");
+
+  const km = cp.km != null ? ` · ${nf().format(cp.km)} km` : "";
+  const totalPistes =
+    cp.source === "aucun"
+      ? `<p class="sans-bulletin">${t.nonBalise}</p>`
+      : `<p class="total">${cp.source === "osm" ? "≈ " : ""}<span class="valeur">${cp.total}</span> ${
+          cp.source === "osm" ? t.pistesEstimees : t.pistesBalisees
+        }${km}</p>`;
+  const notePistes = { station: t.noteStation, tableau: t.noteOfficiel, osm: t.noteEstimation, aucun: "" }[cp.source];
+
+  const euros = (v: number | null) => formaterEuros(v, langue);
+  const p = s.prix;
+  const prix = p
+    ? `<section aria-labelledby="t-prix">
+      <h3 id="t-prix">${t.forfaitAdulte}</h3>
+      <dl class="prix">
+        <div><dt>${t.demiJournee}</dt><dd>${euros(p.adulte_demi_journee)}</dd></div>
+        <div class="principal"><dt>${t.journee}</dt><dd>${euros(p.adulte_journee)}</dd></div>
+        <div><dt>${t.sixJours}</dt><dd>${euros(p.adulte_6_jours)}</dd></div>
+        <div><dt>${t.saison}</dt><dd>${euros(p.adulte_saison)}</dd></div>
+      </dl>
+      <p class="prix-autres">${[
+        p.enfant_journee != null ? `${t.enfant} (${echapper(ages(p.enfant_ages ?? "", langue))}) : ${euros(p.enfant_journee)}` : "",
+        p.senior_journee != null ? `${t.senior} (${echapper(ages(p.senior_ages ?? "", langue))}) : ${euros(p.senior_journee)}` : "",
+        p.gratuit ? `${t.gratuitPour} ${echapper(ages(p.gratuit, langue))}` : "",
+      ]
+        .filter(Boolean)
+        .join("<br>")}</p>
+      <p class="note">${t.notePrix}${
+        lienSur(p.source) ? ` <a href="${encodeURI(lienSur(p.source)!)}" target="_blank" rel="noopener">${t.voirTarifs}</a>` : ""
+      }</p>
+    </section>`
+    : "";
+
+  const remontees = ORDRE_FAMILLES.filter((f) => s.remontees[f])
+    .map((f) => {
+      const n = s.remontees[f];
+      const [sing, plur] = t.familles[f];
+      return `<li><span class="valeur">${n}</span> ${n > 1 ? plur : sing}</li>`;
+    })
+    .join("");
+
+  const altitude =
+    s.altMin != null && s.altMax != null
+      ? `<p class="altitude"><span>${nf().format(s.altMin)}</span> – <span>${nf().format(s.altMax)}</span> m</p>`
+      : "";
+
+  ficheContenu.innerHTML = `
+    <h2 class="nom">${echapper(s.nom)}</h2>
+    ${altitude}
+    ${rendreDirect(s)}
+    ${rendrePrevisions(s)}
+    <section aria-labelledby="t-pistes">
+      <h3 id="t-pistes">${t.pistes}</h3>
+      ${totalPistes}
+      ${repartition ? `<ul class="repartition">${repartition}</ul>` : ""}
+      ${notePistes ? `<p class="note">${notePistes}</p>` : ""}
+    </section>
+    ${prix}
+    <section aria-labelledby="t-remontees">
+      <h3 id="t-remontees"><span class="trait-remontee" title="${t.traitRemontee}"></span>${t.remontees}</h3>
+      <p class="total"><span class="valeur">${cr.total}</span> ${cr.total > 1 ? t.remonteesMot[1] : t.remonteesMot[0]}${
+        cr.ouvertes != null ? ` · ${cr.ouvertes} ${cr.ouvertes > 1 ? t.ouvertesPl : t.ouverteSg}` : ""
+      }</p>
+      ${
+        cr.ouvertes != null
+          ? `<div class="jauge-remontees" role="img" aria-label="${cr.ouvertes}/${cr.total}"><span style="width:${Math.min(100, (100 * cr.ouvertes) / cr.total)}%"></span></div>`
+          : ""
+      }
+      <ul class="remontees">${remontees}</ul>
+      <p class="note">${cr.source === "station" ? t.noteRemonteesStation(s.nbRemontees) : t.noteRemonteesOsm}</p>
+    </section>
+    ${
+      s.vue
+        ? `<button type="button" class="bouton-survol" data-survol="${s.slug}">${survol !== null ? t.arreterSurvol : t.survoler}</button>`
+        : ""
+    }
+    ${lienSur(s.site) ? `<a class="lien-site" href="${encodeURI(lienSur(s.site)!)}" target="_blank" rel="noopener">${t.site}</a>` : ""}`;
+}
+
+function rendreDirect(s: Station): string {
+  const t = TEXTES[langue];
+  const d = direct?.[s.slug];
+  const b = d?.bulletin;
+  if (!b) {
+    return `<section class="direct" aria-labelledby="t-direct"><h3 id="t-direct">${t.aujourdhui}</h3>
+      <p class="sans-bulletin">${direct ? t.pasDeBulletin : t.bulletinIndisponible}</p></section>`;
+  }
+  const releve = new Date(b.releveLe);
+  const fr = langue === "fr" ? "fr-FR" : "en-GB";
+  const jour = (x: Date) => x.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
+  const quand =
+    jour(releve) === jour(new Date())
+      ? `${t.releveAujourdhui} ${releve.toLocaleTimeString(fr, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`
+      : `${t.releveLe} ${releve.toLocaleDateString(fr, { day: "numeric", month: "long", timeZone: "Europe/Paris" })}`;
+
+  // Même total que la section « Pistes » : le bulletin du jour ne liste pas toujours toutes les pistes.
+  const cp = comptagePistes(s, direct?.[s.slug]);
+  const totalDomaine = cp.source === "station" ? cp.total : null;
+
+  const compteur = (ouvert: number | null, total: number | null, libelle: string) =>
+    ouvert == null || total == null
+      ? ""
+      : `<div class="compteur">
+          <p><span class="valeur">${ouvert}</span><span class="sur">/${total}</span></p>
+          <span class="jauge"><span style="width:${Math.round((100 * ouvert) / Math.max(total, 1))}%"></span></span>
+          <p class="libelle">${libelle}</p>
+        </div>`;
+
+  const neige =
+    b.neigeBasCm != null || b.neigeHautCm != null
+      ? `<p class="neige">${t.neige} : <strong>${b.neigeBasCm ?? "–"} cm</strong> ${t.enBas}, <strong>${b.neigeHautCm ?? "–"} cm</strong> ${t.enHaut}${
+          b.derniereChute
+            ? `<br>${t.derniereChute} ${new Date(b.derniereChute).toLocaleDateString(fr, { day: "numeric", month: "long" })}`
+            : ""
+        }</p>`
+      : "";
+
+  return `<section class="direct" aria-labelledby="t-direct">
+    <h3 id="t-direct">${t.aujourdhui}</h3>
+    <div class="compteurs">
+      ${compteur(b.remonteesOuvertes, b.remonteesTotal, t.remonteesOuvertes)}
+      ${compteur(b.pistesOuvertes, totalDomaine ?? b.pistesTotal, t.pistesOuvertes)}
+    </div>
+    ${neige}
+    <p class="note">${quand} · ${t.source} <a href="${encodeURI(lienSur(d?.fiche) ?? "https://skiradar.fr")}" target="_blank" rel="noopener">skiradar.fr</a></p>
+  </section>`;
+}
+
+// Marge de la carte occupée par la fiche (à gauche sur ordinateur, en bas sur téléphone).
+function margeFiche(): maplibregl.PaddingOptions {
+  return window.matchMedia("(min-width: 760px)").matches
+    ? { left: 380, top: 0, right: 0, bottom: 0 }
+    : { bottom: window.innerHeight * (fiche.classList.contains("en-survol") ? 0.3 : 0.45), top: 0, left: 0, right: 0 };
+}
+
+function ouvrirFiche(s: Station, voler = true) {
+  arreterSurvol();
+  stationOuverte = s;
+  rendreFiche(s);
+  fiche.hidden = false;
+  if (voler && s.vue) {
+    carte.flyTo({
+      center: s.vue.centre,
+      zoom: mode3D ? 12.6 : 12.4,
+      pitch: mode3D ? INCLINAISON_3D : 0,
+      bearing: mode3D ? s.vue.cap : 0,
+      padding: margeFiche(),
+      duration: 1600,
+      essential: true,
+    });
+  }
+}
+
+function fermerFiche() {
+  arreterSurvol();
+  fiche.hidden = true;
+  stationOuverte = null;
+}
+
+// Vue 3D : relief, ciel et carte inclinée, comme la visualisation d'un parcours sur Strava.
+const INCLINAISON_3D = 62;
+const mouvementReduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let mode3D = false;
+let fondPhoto = false;
+
+function definirFond(photo: boolean) {
+  fondPhoto = photo;
+  carte.setLayoutProperty("photo", "visibility", photo ? "visible" : "none");
+  carte.setLayoutProperty("plan", "visibility", photo ? "none" : "visible");
+  document.getElementById("bouton-photo")!.setAttribute("aria-pressed", String(photo));
+}
+
+function definir3D(actif: boolean) {
+  mode3D = actif;
+  document.getElementById("bouton-3d")!.setAttribute("aria-pressed", String(actif));
+  afficherGestes(actif);
+  if (actif) {
+    carte.setTerrain({ source: "relief", exaggeration: 1.2 });
+    carte.setSky({
+      "sky-color": "#9cc3e4",
+      "horizon-color": "#e8f0f6",
+      "fog-color": "#f6f9fb",
+      "sky-horizon-blend": 0.6,
+      "horizon-fog-blend": 0.7,
+      "fog-ground-blend": 0.5,
+    });
+    if (!fondPhoto) definirFond(true); // la photo aérienne rend le relief lisible
+    carte.easeTo({
+      pitch: INCLINAISON_3D,
+      bearing: stationOuverte?.vue?.cap ?? carte.getBearing(),
+      zoom: Math.max(carte.getZoom(), 11.5),
+      padding: stationOuverte ? margeFiche() : undefined,
+      duration: mouvementReduit ? 0 : 1200,
+    });
+  } else {
+    arreterSurvol();
+    carte.setTerrain(null);
+    carte.easeTo({ pitch: 0, bearing: 0, duration: mouvementReduit ? 0 : 800 });
+  }
+  if (stationOuverte) rendreFiche(stationOuverte);
+}
+
+// Légende des gestes : à la souris ou au doigt selon l'appareil. Fermée une fois, elle ne revient pas.
+const auDoigt = window.matchMedia("(pointer: coarse)").matches;
+const gestes = document.getElementById("gestes")!;
+
+function rendreGestes() {
+  const t = TEXTES[langue];
+  document.getElementById("t-gestes")!.textContent = t.gestesTitre;
+  boutonGestes.setAttribute("aria-label", t.gestesTitre);
+  boutonGestes.setAttribute("title", t.gestesTitre);
+  document.getElementById("fermer-gestes")!.setAttribute("aria-label", t.fermer);
+  document.getElementById("gestes-liste")!.innerHTML = (auDoigt ? t.gestesDoigts : t.gestesSouris)
+    .map(([action, geste]) => `<div><dt>${action}</dt><dd>${geste}</dd></div>`)
+    .join("");
+}
+
+function afficherGestes(visible: boolean) {
+  gestes.hidden = !visible;
+  boutonGestes.hidden = !visible;
+  boutonGestes.setAttribute("aria-expanded", String(visible));
+}
+const boutonGestes = document.getElementById("bouton-gestes")!;
+
+// Survol : la caméra fait le tour du domaine en 40 s. Tout geste sur la carte l'arrête.
+let survol: number | null = null;
+let jetonSurvol = 0; // invalide un survol demandé puis interrompu pendant le vol d'approche
+
+function survoler(s: Station) {
+  if (!s.vue) return;
+  if (!mode3D) definir3D(true);
+  arreterSurvol();
+  // Sur téléphone, la fiche se réduit pour laisser voir le domaine.
+  fiche.classList.add("en-survol");
+  fiche.scrollTop = 0;
+  const jeton = ++jetonSurvol;
+  carte.flyTo({
+    center: s.vue.centre,
+    zoom: 12.8,
+    pitch: INCLINAISON_3D,
+    bearing: s.vue.cap,
+    padding: margeFiche(),
+    duration: mouvementReduit ? 0 : 1500,
+    essential: true,
+  });
+  if (mouvementReduit) return;
+  carte.once("moveend", () => {
+    if (jeton !== jetonSurvol) return;
+    const debut = performance.now();
+    const cap0 = carte.getBearing();
+    const tourner = (t: number) => {
+      const fraction = (t - debut) / 40000;
+      if (fraction >= 1) return arreterSurvol();
+      carte.setBearing(cap0 + 360 * fraction);
+      survol = requestAnimationFrame(tourner);
+    };
+    survol = requestAnimationFrame(tourner);
+    rendreFiche(s);
+  });
+  rendreFiche(s);
+}
+
+function arreterSurvol() {
+  jetonSurvol++;
+  fiche.classList.remove("en-survol");
+  if (survol === null) return;
+  cancelAnimationFrame(survol);
+  survol = null;
+  if (stationOuverte) rendreFiche(stationOuverte);
+}
+
+for (const evt of ["mousedown", "touchstart", "wheel"] as const) {
+  carte.getCanvasContainer().addEventListener(evt, arreterSurvol, { passive: true });
+}
+
+function appliquerLangue() {
+  const t = TEXTES[langue];
+  document.documentElement.lang = langue;
+  const bouton = document.getElementById("langue") as HTMLButtonElement;
+  bouton.textContent = t.autreLangue;
+  bouton.setAttribute("aria-label", t.autreLangueNom);
+  document.getElementById("bouton-3d")!.setAttribute("title", t.titre3D);
+  const photo = document.getElementById("bouton-photo")!;
+  photo.textContent = t.photo;
+  photo.setAttribute("title", t.titrePhoto);
+  document.getElementById("fermer")!.setAttribute("aria-label", t.fermer);
+  document.getElementById("carte")!.setAttribute("aria-label", t.carte);
+  rendreGestes();
+  if (stationOuverte) rendreFiche(stationOuverte);
+}
+
+document.getElementById("langue")!.addEventListener("click", () => {
+  langue = langue === "fr" ? "en" : "fr";
+  memoriserLangue(langue);
+  appliquerLangue();
+});
+document.getElementById("fermer")!.addEventListener("click", fermerFiche);
+document.getElementById("fermer-gestes")!.addEventListener("click", () => {
+  gestes.hidden = true;
+  boutonGestes.setAttribute("aria-expanded", "false");
+});
+boutonGestes.addEventListener("click", () => {
+  gestes.hidden = !gestes.hidden;
+  boutonGestes.setAttribute("aria-expanded", String(!gestes.hidden));
+});
+document.getElementById("bouton-3d")!.addEventListener("click", () => definir3D(!mode3D));
+document.getElementById("bouton-photo")!.addEventListener("click", () => definirFond(!fondPhoto));
+ficheContenu.addEventListener("click", (e) => {
+  const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-survol]");
+  if (!bouton || !stationOuverte) return;
+  if (survol !== null) arreterSurvol();
+  else survoler(stationOuverte);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") fermerFiche();
+});
+
+carte.on("load", async () => {
+  try {
+    await chargerDonnees();
+    void chargerDirect();
+  } catch (err) {
+    console.error(err);
+    ficheContenu.innerHTML = `<p class="erreur">${TEXTES[langue].erreurDonnees}</p>`;
+    fiche.hidden = false;
+    return;
+  }
+
+  // Vue initiale : toutes les stations de la zone, quel que soit l'écran.
+  const bornes = new maplibregl.LngLatBounds();
+  stations.forEach((s) => s.vue && bornes.extend(s.vue.centre));
+  carte.fitBounds(bornes, { padding: { top: 90, bottom: 60, left: 50, right: 50 }, maxZoom: 11, duration: 0 });
+
+  // Zone de clic plus large au doigt qu'à la souris.
+  const tolerance = window.matchMedia("(pointer: coarse)").matches ? 14 : 6;
+  const cliquables = ["stations-point", "stations-nom", "pistes", "remontees", "pistes-surface"];
+  carte.on("click", (e: MapMouseEvent) => {
+    const touches: MapGeoJSONFeature[] = carte.queryRenderedFeatures(
+      [
+        [e.point.x - tolerance, e.point.y - tolerance],
+        [e.point.x + tolerance, e.point.y + tolerance],
+      ],
+      { layers: cliquables }
+    );
+    const f = touches[0];
+    if (!f) return;
+    const id = f.layer.id.startsWith("stations") ? f.properties.id : f.properties.domaine;
+    const s = stations.find((x) => x.id === id);
+    if (s) ouvrirFiche(s, f.layer.id.startsWith("stations"));
+  });
+  for (const couche of cliquables) {
+    carte.on("mouseenter", couche, () => (carte.getCanvas().style.cursor = "pointer"));
+    carte.on("mouseleave", couche, () => (carte.getCanvas().style.cursor = ""));
+  }
+});
+
+appliquerLangue();
+
+// Version installable : le service worker n'est actif que sur le site publié, pas pendant le développement.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => void navigator.serviceWorker.register("sw.js"));
+}
