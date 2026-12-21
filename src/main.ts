@@ -18,6 +18,8 @@ import {
   echapper,
   formaterEuros,
   lienSur,
+  partOuverte,
+  pistesOuvertes,
   type Couleur,
   type Direct,
   type Officiel,
@@ -391,20 +393,31 @@ function rendreFiche(s: Station) {
   const cr = comptageRemontees(s, direct?.[s.slug]);
   const parCouleur = cp.parCouleur;
 
+  // Segment de la bande : jauge de la couleur (part ouverte foncée, reste clair) quand le bulletin donne les ouvertures.
+  const segment = (c: Couleur) => {
+    const part = partOuverte(cp.ouvertes?.[c] ?? null, parCouleur[c]);
+    return part == null
+      ? `<span class="segment" style="--c:${COULEURS_PISTES[c]}"></span>`
+      : `<span class="segment jauge-couleur" style="--c:${COULEURS_PISTES[c]}"><span class="rempli" style="width:${part}%"></span></span>`;
+  };
+
   // Une colonne par couleur : le segment de la bande et, juste dessous, sa valeur.
   // Largeur proportionnelle au nombre de pistes, avec un minimum lisible.
   const repartition = couleurs
     .filter((c) => (parCouleur[c] ?? 0) > 0)
     .map(
       (c) => `<li style="flex:${parCouleur[c]}">
-        <span class="segment" style="background:${COULEURS_PISTES[c]}"></span>
+        ${segment(c)}
         <span class="chiffre"><span class="pastille" style="background:${COULEURS_PISTES[c]}"></span><span class="valeur">${nf().format(parCouleur[c]!)}</span></span>
         <span class="libelle">${t.couleurs[c]}</span>
         ${cp.ouvertes?.[c] != null ? `<span class="libelle ouvertes">${cp.ouvertes[c]} ${cp.ouvertes[c]! > 1 ? t.ouvertesPl : t.ouverteSg}</span>` : ""}</li>`
     )
     .join("");
 
-  const km = cp.km != null ? ` · ${nf().format(cp.km)} km` : "";
+  const ouvertesJour = pistesOuvertes(cp.ouvertes, direct?.[s.slug]?.bulletin?.pistesOuvertes ?? null);
+  const km =
+    (cp.km != null ? ` · ${nf().format(cp.km)} km` : "") +
+    (ouvertesJour != null && cp.source !== "aucun" ? ` · ${ouvertesJour} ${ouvertesJour > 1 ? t.ouvertesPl : t.ouverteSg}` : "");
   const totalPistes =
     cp.source === "aucun"
       ? `<p class="sans-bulletin">${t.nonBalise}</p>`

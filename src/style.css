@@ -241,6 +241,19 @@ body {
 
 .repartition .segment {
   height: 18px;
+  background: var(--c);
+  overflow: hidden;
+}
+
+/* Jauge par couleur : part ouverte dans la couleur de la piste, part fermée en teinte claire. */
+.repartition .segment.jauge-couleur {
+  background: color-mix(in srgb, var(--c) 22%, #ffffff);
+}
+
+.repartition .rempli {
+  display: block;
+  height: 100%;
+  background: var(--c);
 }
 
 .repartition li:first-child .segment {

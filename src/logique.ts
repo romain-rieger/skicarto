@@ -116,3 +116,15 @@ export function lienSur(url: string | null | undefined): string | null {
     return null;
   }
 }
+
+// Remplissage d'une jauge d'ouverture, en % (borné à 100 si le bulletin dépasse le total déclaré).
+export function partOuverte(ouvertes: number | null, total: number | null): number | null {
+  if (ouvertes == null || !total) return null;
+  return Math.min(100, Math.max(0, (100 * ouvertes) / total));
+}
+
+// Pistes ouvertes du jour : somme par couleur si le bulletin la détaille, sinon son total.
+export function pistesOuvertes(parCouleur: Record<Couleur, number | null> | null, totalBulletin: number | null): number | null {
+  const valeurs = parCouleur ? COULEURS.map((c) => parCouleur[c]).filter((v): v is number => v != null) : [];
+  return valeurs.length ? valeurs.reduce((a, b) => a + b, 0) : totalBulletin;
+}

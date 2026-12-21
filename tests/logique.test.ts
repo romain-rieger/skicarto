@@ -1,6 +1,6 @@
 // Règles d'affichage de la fiche station (fonctions pures, sans carte ni navigateur).
 import { describe, expect, it } from "vitest";
-import { celluleNeige, comptagePistes, comptageRemontees, degres, echapper, formaterEuros, lienSur } from "../src/logique";
+import { celluleNeige, comptagePistes, comptageRemontees, degres, echapper, formaterEuros, lienSur, partOuverte, pistesOuvertes } from "../src/logique";
 
 const osm = { verte: 14, bleue: 45, rouge: 18, noire: 11 };
 const station = (officiel: any = null) => ({ officiel, pistesOsm: osm, kmTotal: 180.4 });
@@ -128,5 +128,32 @@ describe("lienSur : seuls les liens web sont affichés", () => {
     expect(lienSur(undefined)).toBeNull();
     expect(lienSur("")).toBeNull();
     expect(lienSur("www.exemple.fr")).toBeNull();
+  });
+});
+
+describe("partOuverte : remplissage d'une jauge, en %", () => {
+  it("donne la part ouverte", () => {
+    expect(partOuverte(23, 37)).toBeCloseTo(62.16, 1);
+  });
+  it("reste entre 0 et 100 même si le bulletin dépasse le total déclaré", () => {
+    expect(partOuverte(40, 37)).toBe(100);
+    expect(partOuverte(0, 37)).toBe(0);
+  });
+  it("renvoie null sans ouvertures connues ou sans total", () => {
+    expect(partOuverte(null, 37)).toBeNull();
+    expect(partOuverte(5, null)).toBeNull();
+    expect(partOuverte(5, 0)).toBeNull();
+  });
+});
+
+describe("pistesOuvertes : total des pistes ouvertes du jour", () => {
+  it("additionne les ouvertes par couleur", () => {
+    expect(pistesOuvertes({ verte: 23, bleue: 24, rouge: 18, noire: 3 }, 70)).toBe(68);
+  });
+  it("prend le total du bulletin si le détail par couleur manque", () => {
+    expect(pistesOuvertes(null, 70)).toBe(70);
+  });
+  it("renvoie null sans aucune information d'ouverture", () => {
+    expect(pistesOuvertes(null, null)).toBeNull();
   });
 });
