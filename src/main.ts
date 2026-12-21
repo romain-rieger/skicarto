@@ -22,7 +22,7 @@ import {
   type Direct,
   type Officiel,
 } from "./logique";
-import { lienSms, majRecord, texteAlerte, vitesseKmh, type Point, type RecordJour } from "./position";
+import { lienSms, majRecord, mesuresBandeau, texteAlerte, vitesseKmh, type Point, type RecordJour } from "./position";
 
 // Données d'une station, telles que produites par scripts/build-data.mjs.
 interface Station {
@@ -463,7 +463,7 @@ function rendreFiche(s: Station) {
     </section>
     ${prix}
     <section aria-labelledby="t-remontees">
-      <h3 id="t-remontees"><span class="trait-remontee" title="${t.traitRemontee}"></span>${t.remontees}</h3>
+      <h3 id="t-remontees">${t.remontees}</h3>
       <p class="total"><span class="valeur">${cr.total}</span> ${cr.total > 1 ? t.remonteesMot[1] : t.remonteesMot[0]}${
         cr.ouvertes != null ? ` · ${cr.ouvertes} ${cr.ouvertes > 1 ? t.ouvertesPl : t.ouverteSg}` : ""
       }</p>
@@ -693,6 +693,8 @@ function appliquerLangue() {
   document.getElementById("carte")!.setAttribute("aria-label", t.carte);
   rendreGestes();
   if (!panneauPosition.hidden) rendrePosition();
+  rendreBandeau();
+  document.getElementById("masquer-bandeau")!.setAttribute("aria-label", t.masquerBandeau);
   if (stationOuverte) rendreFiche(stationOuverte);
 }
 
@@ -761,6 +763,46 @@ carte.on("load", async () => {
   }
 });
 
+// Bandeau en bas de la carte : altitude, vitesse et record du jour, tant que le GPS envoie des mesures.
+// Masquable par sa croix ou par la case du panneau « Ma position » ; le choix est mémorisé.
+const bandeau = document.getElementById("bandeau-gps")!;
+let derniereReception = 0;
+let bandeauMasque = (() => {
+  try {
+    return localStorage.getItem("bandeauGps") === "masque";
+  } catch {
+    return false;
+  }
+})();
+
+function rendreBandeau() {
+  const actif = derniereMesure != null && Date.now() - derniereReception < 30_000;
+  bandeau.hidden = bandeauMasque || !actif;
+  if (bandeau.hidden) return;
+  const maxJour = record && record.jour === jourParis() ? record.max : null;
+  document.getElementById("bandeau-mesures")!.innerHTML = mesuresBandeau(
+    { altitude: derniereMesure!.altitude, vitesse: vitesseActuelle, max: maxJour },
+    langue
+  )
+    .map((m) => `<div><dt>${m.libelle}</dt><dd>${m.valeur}</dd></div>`)
+    .join("");
+}
+
+function definirBandeauMasque(masque: boolean) {
+  bandeauMasque = masque;
+  try {
+    localStorage.setItem("bandeauGps", masque ? "masque" : "visible");
+  } catch {
+    // stockage bloqué : le choix vaut pour la session
+  }
+  rendreBandeau();
+  if (!panneauPosition.hidden) rendrePosition();
+}
+
+document.getElementById("masquer-bandeau")!.addEventListener("click", () => definirBandeauMasque(true));
+// Le GPS coupé n'envoie plus rien : le bandeau disparaît après 30 s sans mesure.
+setInterval(rendreBandeau, 10_000);
+
 // Panneau « Ma position » : coordonnées, altitude GPS, vitesse et record du jour, alerte des secours.
 const panneauPosition = document.getElementById("position")!;
 const contenuPosition = document.getElementById("position-contenu")!;
@@ -802,6 +844,7 @@ function rendrePosition() {
         <a class="bouton-appel" href="tel:112">${t.appeler112}</a>
         <a class="bouton-sms" href="${lienSms("114", texte)}">${t.sms114}</a>
       </div>
+      <label class="choix-bandeau"><input type="checkbox" data-bandeau ${bandeauMasque ? "" : "checked"} /> ${t.afficherBandeau}</label>
       <p class="note">${t.noteSecours}</p>`
         : ""
     }`;
@@ -821,10 +864,18 @@ geoloc.on("geolocate", (e) => {
   if (point.precision <= 25) dernierPoint = point;
   derniereMesure = { lat: c.latitude, lon: c.longitude, altitude: c.altitude, precision: c.accuracy, t: e.timestamp };
   record = majRecord(record, vitesseActuelle, jourParis());
-  if (record) localStorage.setItem("recordVitesse", JSON.stringify(record));
+  if (record) {
+    try {
+      localStorage.setItem("recordVitesse", JSON.stringify(record));
+    } catch {
+      // stockage bloqué : le record vaut pour la session seulement
+    }
+  }
+  derniereReception = Date.now();
   erreurPosition = false;
   if (!panneauFerme) panneauPosition.hidden = false;
   rendrePosition();
+  rendreBandeau();
 });
 geoloc.on("error", () => {
   erreurPosition = true;
@@ -834,6 +885,10 @@ geoloc.on("error", () => {
 document.getElementById("fermer-position")!.addEventListener("click", () => {
   panneauFerme = true;
   panneauPosition.hidden = true;
+});
+contenuPosition.addEventListener("change", (e) => {
+  const caseBandeau = (e.target as HTMLElement).closest<HTMLInputElement>("[data-bandeau]");
+  if (caseBandeau) definirBandeauMasque(!caseBandeau.checked);
 });
 contenuPosition.addEventListener("click", async (e) => {
   const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copier]");

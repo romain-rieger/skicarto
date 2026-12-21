@@ -51,6 +51,11 @@ export const TEXTES = {
     titrePhoto: "Afficher les photos aériennes IGN",
     gestesTitre: "Navigation en 3D",
     maPosition: "Ma position",
+    bandeauAltitude: "Altitude",
+    bandeauVitesse: "Vitesse",
+    bandeauMax: "Max du jour",
+    masquerBandeau: "Masquer altitude et vitesse",
+    afficherBandeau: "Afficher altitude et vitesse en bas de la carte",
     positionRecherche: "Recherche de la position GPS…",
     positionRefusee: "Position indisponible. Autorisez la localisation pour ce site dans les réglages du téléphone.",
     coordonnees: "Coordonnées GPS",
@@ -65,7 +70,6 @@ export const TEXTES = {
     noteSecours:
       "Le 112 ne reçoit pas les SMS : appelez-le, la position du téléphone est alors transmise automatiquement. Le 114 reçoit les SMS d'urgence. Altitude GPS à ±10 à 30 m ; vitesse mesurée seulement quand l'appli est ouverte.",
     remonteesMot: ["remontée", "remontées"],
-    traitRemontee: "Tracé violet sur la carte",
     noteRemonteesStation: (n: number) =>
       `Total et ouvertures déclarés par la station (source : skiradar.fr). Répartition par type d'après OpenStreetMap, qui recense ${n} remontées, dont certaines hors service ou de liaison. Tracé violet sur la carte.`,
     noteRemonteesOsm: "Remontées recensées sur OpenStreetMap. Tracé violet sur la carte.",
@@ -153,6 +157,11 @@ export const TEXTES = {
     titrePhoto: "Show IGN aerial photos",
     gestesTitre: "Moving around in 3D",
     maPosition: "My position",
+    bandeauAltitude: "Altitude",
+    bandeauVitesse: "Speed",
+    bandeauMax: "Today's max",
+    masquerBandeau: "Hide altitude and speed",
+    afficherBandeau: "Show altitude and speed at the bottom of the map",
     positionRecherche: "Looking for the GPS position…",
     positionRefusee: "Position unavailable. Allow location for this site in the phone settings.",
     coordonnees: "GPS coordinates",
@@ -167,7 +176,6 @@ export const TEXTES = {
     noteSecours:
       "In France, 112 does not take text messages: call it and the phone sends its position automatically. 114 takes emergency text messages. GPS altitude ±10 to 30 m; speed is measured only while the app is open.",
     remonteesMot: ["lift", "lifts"],
-    traitRemontee: "Purple line on the map",
     noteRemonteesStation: (n: number) =>
       `Total and openings declared by the resort (source: skiradar.fr). Breakdown by type from OpenStreetMap, which lists ${n} lifts, some of them disused or link lifts. Purple line on the map.`,
     noteRemonteesOsm: "Lifts listed on OpenStreetMap. Purple line on the map.",

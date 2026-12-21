@@ -10,11 +10,10 @@
     <link rel="apple-touch-icon" href="icones/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="SkiCarto" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>SkiCarto</title>
   </head>
   <body>
-    <div class="bande-statut" aria-hidden="true"></div>
     <div id="carte" aria-label="Carte des domaines skiables"></div>
 
     <header class="barre">
@@ -26,6 +25,11 @@
         <button id="langue" class="bouton-barre" type="button" aria-label="English">EN</button>
       </div>
     </header>
+
+    <div id="bandeau-gps" class="bandeau-gps" hidden>
+      <dl id="bandeau-mesures"></dl>
+      <button id="masquer-bandeau" class="fermer-bandeau" type="button" aria-label="Masquer">&times;</button>
+    </div>
 
     <aside id="position" class="position" hidden aria-labelledby="t-position">
       <button id="fermer-position" class="fermer-gestes" type="button" aria-label="Fermer">&times;</button>

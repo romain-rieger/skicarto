@@ -40,18 +40,6 @@ body {
   }
 }
 
-/* Zone de la barre d'état (heure, batterie) sur iPhone : une bande unie, sinon iOS y affiche
-   la carte floutée. Hauteur nulle sur ordinateur. */
-.bande-statut {
-  position: fixed;
-  z-index: 3;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: env(safe-area-inset-top, 0px);
-  background: var(--ardoise);
-}
-
 :focus-visible {
   outline: 3px solid var(--balise);
   outline-offset: 2px;
@@ -60,7 +48,7 @@ body {
 /* Barre supérieure */
 .barre {
   position: fixed;
-  top: max(12px, calc(env(safe-area-inset-top) + 8px));
+  top: max(12px, env(safe-area-inset-top));
   left: 12px;
   right: 12px;
   display: flex;
@@ -161,17 +149,21 @@ body {
 }
 
 .fermer {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.6rem;
+  /* Collée en haut de la fiche : reste visible quand on fait défiler les informations. */
+  position: sticky;
+  top: -0.9rem; /* dans la marge haute de la fiche, au-dessus du contenu qui défile */
+  z-index: 2;
+  float: right;
+  margin: -0.6rem -0.6rem 0 0.5rem;
   width: 2.25rem;
   height: 2.25rem;
   font-size: 1.6rem;
   line-height: 1;
-  color: var(--granit);
-  background: transparent;
+  color: var(--ardoise);
+  background: var(--neige);
   border: 0;
   border-radius: 50%;
+  box-shadow: 0 1px 6px rgba(31, 42, 54, 0.18);
   cursor: pointer;
 }
 
@@ -523,7 +515,7 @@ body {
 
 @media (max-width: 759px) {
   .gestes {
-    top: calc(max(12px, calc(env(safe-area-inset-top) + 8px)) + 48px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 48px);
     bottom: auto;
     left: 12px;
     right: 12px;
@@ -573,18 +565,7 @@ body {
   color: var(--granit);
 }
 
-/* Remontées : repère violet (couleur du tracé sur la carte) et part des remontées ouvertes */
-.trait-remontee {
-  display: inline-block;
-  width: 1.4rem;
-  height: 5px;
-  margin-right: 0.5rem;
-  vertical-align: middle;
-  background: #7a3e9d;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #c9b3d6;
-}
-
+/* Remontées : part des remontées ouvertes */
 .jauge-remontees {
   height: 10px;
   margin: 0 0 0.8rem;
@@ -699,10 +680,81 @@ body {
 
 @media (max-width: 759px) {
   .position {
-    top: calc(max(12px, calc(env(safe-area-inset-top) + 8px)) + 48px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 48px);
     bottom: auto;
     left: 12px;
     right: 12px;
     width: auto;
   }
+}
+
+/* Bandeau GPS en bas de la carte : altitude, vitesse, record du jour */
+.bandeau-gps {
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(34px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.35rem 0.3rem 0.35rem 0.9rem;
+  color: var(--blanc);
+  background: rgba(31, 42, 54, 0.9);
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(31, 42, 54, 0.3);
+  font-family: var(--police);
+  white-space: nowrap;
+}
+
+.bandeau-gps[hidden] {
+  display: none;
+}
+
+.bandeau-gps dl {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+}
+
+.bandeau-gps div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.bandeau-gps dt {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+.bandeau-gps dd {
+  margin: 0;
+  font: 700 1.05rem var(--police-chiffres);
+  font-variant-numeric: tabular-nums;
+}
+
+.fermer-bandeau {
+  width: 2rem;
+  height: 2rem;
+  margin-left: 0.3rem;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--blanc);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.choix-bandeau {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  font-size: 0.9rem;
+}
+
+.choix-bandeau input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--ardoise);
 }

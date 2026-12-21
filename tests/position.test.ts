@@ -1,6 +1,6 @@
 // Panneau « Ma position » : texte à transmettre aux secours, vitesse, record du jour.
 import { describe, expect, it } from "vitest";
-import { distanceM, lienSms, majRecord, texteAlerte, vitesseKmh } from "../src/position";
+import { distanceM, lienSms, majRecord, mesuresBandeau, texteAlerte, vitesseKmh } from "../src/position";
 
 const p = (lat: number, lon: number, t: number, precision = 5, vitesse: number | null = null) => ({ lat, lon, t, precision, vitesse });
 
@@ -69,5 +69,25 @@ describe("texteAlerte : position à transmettre", () => {
 describe("lienSms", () => {
   it("prépare un SMS avec le texte encodé, lisible par iPhone et Android", () => {
     expect(lienSms("114", "a b&c")).toBe("sms:114?&body=a%20b%26c");
+  });
+});
+
+describe("mesuresBandeau : altitude et vitesses affichées en bas de la carte", () => {
+  it("donne altitude, vitesse et record du jour, arrondis", () => {
+    expect(mesuresBandeau({ altitude: 1849.6, vitesse: 37.4, max: 61.8 }, "fr")).toEqual([
+      { libelle: "Altitude", valeur: "1\u202f850 m" },
+      { libelle: "Vitesse", valeur: "37 km/h" },
+      { libelle: "Max du jour", valeur: "62 km/h" },
+    ]);
+  });
+  it("affiche un tiret pour une mesure absente", () => {
+    expect(mesuresBandeau({ altitude: null, vitesse: null, max: null }, "fr").map((m) => m.valeur)).toEqual(["–", "–", "–"]);
+  });
+  it("traduit les libellés en anglais", () => {
+    expect(mesuresBandeau({ altitude: 179, vitesse: 0, max: 0 }, "en")).toEqual([
+      { libelle: "Altitude", valeur: "179 m" },
+      { libelle: "Speed", valeur: "0 km/h" },
+      { libelle: "Today's max", valeur: "0 km/h" },
+    ]);
   });
 });

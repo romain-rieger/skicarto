@@ -1,5 +1,5 @@
 // Panneau « Ma position » : calculs sans dépendance au navigateur, testés dans tests/position.test.ts.
-import type { Langue } from "./i18n";
+import { TEXTES, type Langue } from "./i18n";
 
 export interface Point {
   lat: number;
@@ -63,3 +63,18 @@ export function texteAlerte(
 
 // Lien qui ouvre l'appli Messages avec le texte prérempli (« ?& » est compris par iPhone et Android).
 export const lienSms = (numero: string, texte: string) => `sms:${numero}?&body=${encodeURIComponent(texte)}`;
+
+// Bandeau en bas de la carte : altitude GPS, vitesse et record du jour, arrondis.
+export function mesuresBandeau(
+  m: { altitude: number | null; vitesse: number | null; max: number | null },
+  langue: Langue
+): { libelle: string; valeur: string }[] {
+  const t = TEXTES[langue];
+  const nombre = (v: number) => new Intl.NumberFormat(langue === "fr" ? "fr-FR" : "en-GB").format(Math.round(v));
+  const kmh = (v: number | null) => (v == null ? "–" : `${nombre(v)} km/h`);
+  return [
+    { libelle: t.bandeauAltitude, valeur: m.altitude == null ? "–" : `${nombre(m.altitude)} m` },
+    { libelle: t.bandeauVitesse, valeur: kmh(m.vitesse) },
+    { libelle: t.bandeauMax, valeur: kmh(m.max) },
+  ];
+}

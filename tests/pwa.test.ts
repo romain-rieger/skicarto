@@ -58,13 +58,30 @@ describe("service worker", () => {
 describe("affichage plein écran sur iPhone (appli installée)", () => {
   const css = fs.readFileSync("src/style.css", "utf8");
   const regle = (selecteur: string) => css.match(new RegExp(`\\n${selecteur.replace(".", "\\.")} \\{([^}]*)\\}`))?.[1] ?? "";
-  it("une bande opaque couvre la zone de la barre d'état, pour que la carte n'y apparaisse pas floutée", () => {
-    expect(html).toContain('class="bande-statut"');
-    const bande = regle(".bande-statut");
-    expect(bande).toMatch(/height:\s*env\(safe-area-inset-top/);
-    expect(bande).toMatch(/background:/);
+  it("le contenu ne passe pas sous la barre d'état (sinon iOS l'affiche flouté)", () => {
+    expect(html).toContain('name="apple-mobile-web-app-status-bar-style" content="default"');
+    expect(html).not.toContain("black-translucent");
   });
   it("en appli installée, la carte occupe toute la hauteur de l'écran, jusqu'en bas", () => {
     expect(css).toMatch(/@media \(display-mode: standalone\) \{\s*#carte \{[^}]*height: 100lvh/);
+  });
+});
+
+describe("fiche station", () => {
+  const css = fs.readFileSync("src/style.css", "utf8");
+  const main = fs.readFileSync("src/main.ts", "utf8");
+  it("garde la croix de fermeture visible pendant le défilement", () => {
+    const regle = css.match(/\n\.fermer \{([^}]*)\}/)?.[1] ?? "";
+    expect(regle).toMatch(/position:\s*sticky/);
+  });
+  it("n'a plus de trait violet devant « Remontées mécaniques »", () => {
+    expect(main).not.toContain("trait-remontee");
+  });
+});
+
+describe("bandeau des mesures GPS", () => {
+  it("existe dans la page, masqué au départ, avec une croix pour le masquer", () => {
+    expect(html).toMatch(/<div id="bandeau-gps" class="bandeau-gps" hidden/);
+    expect(html).toContain('id="masquer-bandeau"');
   });
 });
