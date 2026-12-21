@@ -39,7 +39,7 @@ describe("manifeste", () => {
 describe("index.html", () => {
   it("relie le manifeste et l'icône iPhone (180 px)", () => {
     expect(html).toContain('rel="manifest" href="manifest.webmanifest"');
-    const icone = html.match(/rel="apple-touch-icon" href="([^"]+)"/)?.[1];
+    const icone = html.match(/rel="apple-touch-icon"[^>]*href="([^"]+)"/)?.[1];
     expect(icone).toBeTruthy();
     expect(taillePng(`public/${icone}`)).toEqual([180, 180]);
   });
@@ -92,5 +92,17 @@ describe("prévisions de neige", () => {
     const regle = css.match(/\.previsions \.fort \{([^}]*)\}/)?.[1] ?? "";
     expect(regle).toMatch(/font-weight:\s*700/);
     expect(regle).toMatch(/color:\s*var\(--ardoise\)/);
+  });
+});
+
+describe("icônes pour les navigateurs autres que Safari (Firefox, Chrome sur iPhone)", () => {
+  it("propose des icônes PNG avec leur taille, pas seulement le SVG", () => {
+    expect(html).toMatch(/<link rel="icon" type="image\/png" sizes="32x32" href="icones\/icone-32\.png"/);
+    expect(html).toMatch(/<link rel="icon" type="image\/png" sizes="192x192" href="icones\/icone-192\.png"/);
+    expect(html).toMatch(/<link rel="apple-touch-icon" sizes="180x180" href="icones\/apple-touch-icon\.png"/);
+  });
+  it("fournit un favicon.ico et une icône 32 px", () => {
+    expect(fs.existsSync("public/favicon.ico")).toBe(true);
+    expect(fs.existsSync("public/icones/icone-32.png")).toBe(true);
   });
 });
