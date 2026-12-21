@@ -1,10 +1,10 @@
 // Service worker de SkiCarto : l'appli s'ouvre vite, et même sans réseau avec les dernières données vues.
 // - coquille (page, manifeste, icônes) : mise en cache à l'installation ;
 // - fichiers construits (assets/, nom avec empreinte) : cache d'abord, ils ne changent jamais ;
-// - données des stations (*.geojson, domaines/*.json) : cache d'abord, puis mise à jour en arrière-plan ;
+// - données des stations (*.geojson, domaines/*.json, suisse.json) : cache d’abord, puis mise à jour en arrière-plan ;
 // - bulletin du jour (direct.json) et page : réseau d'abord, cache si hors ligne.
 // Les tuiles de fond de carte et les prévisions (autres sites) ne sont pas mises en cache.
-const VERSION = "skicarto-v1";
+const VERSION = "skicarto-v2";
 const COQUILLE = ["./", "./index.html", "./manifest.webmanifest", "./icones/icone-192.png", "./icones/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
@@ -52,7 +52,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
   const chemin = url.pathname;
   if (chemin.endsWith("/data/direct.json")) e.respondWith(reseauDabord(e.request));
-  else if (chemin.endsWith(".geojson") || chemin.includes("/data/domaines/")) e.respondWith(cacheDabord(e.request, true));
+  else if (chemin.endsWith(".geojson") || chemin.endsWith("/data/suisse.json") || chemin.includes("/data/domaines/")) e.respondWith(cacheDabord(e.request, true));
   else if (chemin.includes("/assets/")) e.respondWith(cacheDabord(e.request, false));
   else if (e.request.mode === "navigate") e.respondWith(reseauDabord(e.request));
 });

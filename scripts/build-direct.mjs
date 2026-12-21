@@ -1,14 +1,16 @@
 // Récupère le bulletin du jour (ouvertures et hauteur de neige) et le prix du forfait de chaque station.
-// Source : flux public SkiRadar (https://skiradar.fr), qui reprend les déclarations
-// des stations à l'ANMSM ou leur propre bulletin. Données réutilisables avec attribution.
+// Sources : France : flux public SkiRadar (https://skiradar.fr), qui reprend les déclarations
+// des stations à l'ANMSM ou leur propre bulletin, données réutilisables avec attribution ;
+// Suisse : LiftRadar (https://liftradar.eu, CC BY 4.0), d'après infosnow.ch et les stations de mesure du SLF.
 // Les stations et leur fiche SkiRadar viennent de public/data/stations.geojson (npm run data).
 // Sortie : public/data/direct.json, lu par la carte.
 // Usage : npm run direct (lancé toutes les 30 min par la tâche programmée de publication).
 
 import fs from "node:fs";
-import { entreeDirect } from "./lib.mjs";
+import { entreeDirect, entreeLiftradar } from "./lib.mjs";
 
 const FLUX = "https://api.skiradar.fr/api/v1/geo-feed?niche=montagne&limit=500";
+const LIFTRADAR = "https://liftradar.eu/json/index.json";
 const SORTIE = "public/data/direct.json";
 const stations = JSON.parse(fs.readFileSync("public/data/stations.geojson", "utf8")).features.map((f) => f.properties);
 
@@ -29,6 +31,25 @@ for (const s of stations) {
   if (sortie[s.slug].bulletin) bulletins++;
 }
 
+// Stations suisses : une panne de LiftRadar n'empêche pas la mise à jour française ;
+// on garde alors les bulletins suisses du fichier précédent.
+const precedent = fs.existsSync(SORTIE) ? JSON.parse(fs.readFileSync(SORTIE, "utf8")).stations : {};
+let suisses = 0;
+try {
+  const r = await fetch(LIFTRADAR, { headers: { Accept: "application/json", "User-Agent": "SkiCarto (carte des stations)" } });
+  if (!r.ok) throw new Error(String(r.status));
+  const parIdLR = new Map((await r.json()).resorts.map((f) => [f.id, f]));
+  for (const s of stations) {
+    if (!s.liftradar) continue;
+    sortie[s.slug] = entreeLiftradar(s.liftradar.map((id) => parIdLR.get(id)).filter(Boolean));
+    if (sortie[s.slug].bulletin) suisses++;
+  }
+} catch (err) {
+  console.warn(`LiftRadar indisponible (${err.message}) : bulletins suisses précédents conservés.`);
+  for (const s of stations) if (s.liftradar && precedent[s.slug]) sortie[s.slug] = precedent[s.slug];
+}
+
 fs.mkdirSync("public/data", { recursive: true });
-fs.writeFileSync(SORTIE, JSON.stringify({ genereLe: new Date().toISOString(), source: "skiradar.fr", stations: sortie }));
+fs.writeFileSync(SORTIE, JSON.stringify({ genereLe: new Date().toISOString(), source: "skiradar.fr, liftradar.eu", stations: sortie }));
+console.log(`Suisse : ${suisses} bulletins LiftRadar`);
 console.log(`${SORTIE} : ${Object.keys(sortie).length} stations, ${bulletins} bulletins du jour, ${(fs.statSync(SORTIE).size / 1e3).toFixed(0)} Ko`);

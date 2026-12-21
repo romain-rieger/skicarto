@@ -73,3 +73,49 @@ describe("prix des forfaits relevés à la main (donnees/prix-forfaits-*.csv)", 
     }
   });
 });
+
+describe("Suisse : Valais et Alpes vaudoises", () => {
+  const suisses = stations.filter((p: any) => p.pays === "CH");
+  it("ajoute les grands domaines valaisans et vaudois, avec leur pays", () => {
+    expect(suisses.length).toBeGreaterThan(40);
+    for (const nom of ["Zermatt", "Aletsch Arena", "Crans-Montana", "Saas-Fee"]) expect(suisses.some((p: any) => p.nom.startsWith(nom)), nom).toBe(true);
+    for (const p of stations) expect(["FR", "CH"], p.slug).toContain(p.pays);
+  });
+  it("laisse de côté le Jura vaudois (Sainte-Croix)", () => {
+    expect(stations.some((p: any) => /Sainte-Croix/.test(p.nom))).toBe(false);
+  });
+  it("n'associe aucune fiche SkiRadar (source française) à une station suisse", () => {
+    for (const p of suisses) expect(p.skiradar, p.slug).toBeNull();
+  });
+  it("fournit un contour de la Suisse léger pour le fond swisstopo", () => {
+    expect(fs.statSync("public/data/suisse.json").size).toBeLessThan(2e5);
+    expect(lire("public/data/suisse.json").type).toBe("MultiPolygon");
+  });
+});
+
+describe("Suisse : bulletins LiftRadar", () => {
+  const direct = lire("public/data/direct.json");
+  it("rattache les grandes stations suisses à leurs fiches LiftRadar", () => {
+    const par = (slug: string) => stations.find((p: any) => p.slug === slug)?.liftradar;
+    expect(par("zermatt")).toContain("zermatt");
+    expect(par("4-vallees")).toEqual(expect.arrayContaining(["verbier", "nendaz", "veysonnaz", "thyon"]));
+    expect(par("villars-gryon-les-diablerets")).toEqual(expect.arrayContaining(["villars", "gryon", "les-diablerets"]));
+    for (const p of stations.filter((s: any) => s.pays === "FR")) expect(p.liftradar ?? null, p.slug).toBeNull();
+  });
+  it("a une entrée dans direct.json pour chaque station rattachée à LiftRadar", () => {
+    for (const p of stations.filter((s: any) => s.liftradar)) expect(direct.stations, p.slug).toHaveProperty(p.slug);
+  });
+});
+
+describe("Suisse : prix des forfaits en francs suisses", () => {
+  const suisses = stations.filter((p: any) => p.pays === "CH").slice(0, 20);
+  it("couvrent au moins 14 des 20 plus grandes stations suisses", () => {
+    expect(suisses.filter((p: any) => p.prix).length).toBeGreaterThanOrEqual(14);
+  });
+  it("restent dans une fourchette plausible pour une journée adulte (40 à 150 CHF)", () => {
+    for (const p of suisses.filter((s: any) => s.prix)) {
+      expect(p.prix.adulte_journee, p.slug).toBeGreaterThanOrEqual(40);
+      expect(p.prix.adulte_journee, p.slug).toBeLessThanOrEqual(150);
+    }
+  });
+});

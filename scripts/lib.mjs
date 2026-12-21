@@ -211,3 +211,117 @@ export function nettoyerNom(nom) {
   const net = nom.replace(/^(domaine skiable|station de ski|station)\s+(de la |de l'|de l’|du |des |de |d'|d’)?/i, "").trim();
   return net ? net[0].toUpperCase() + net.slice(1) : nom;
 }
+
+// Zone couverte : la France, le Valais et les Alpes vaudoises (canton de Vaud à l'est de 6,8°,
+// ce qui laisse de côté le Jura vaudois). `lon` est la longitude du centre du domaine.
+export function partZone(lieux, lon) {
+  if (!lieux?.length) return 0;
+  const dedans = (l) => l.iso3166_1Alpha2 === "FR" || l.iso3166_2 === "CH-VS" || (l.iso3166_2 === "CH-VD" && lon > 6.8);
+  return lieux.filter(dedans).length / lieux.length;
+}
+
+// Pays le plus représenté parmi les communes d'un domaine ; la France en cas d'égalité.
+export function paysDe(lieux) {
+  const n = {};
+  for (const l of lieux || []) n[l.iso3166_1Alpha2] = (n[l.iso3166_1Alpha2] || 0) + 1;
+  let meilleur = "FR";
+  for (const [pays, k] of Object.entries(n)) if (k > (n[meilleur] || 0)) meilleur = pays;
+  return meilleur;
+}
+
+// Allègement d'un tracé (algorithme de Douglas-Peucker) : enlève les points à moins de `tol` de la corde.
+export function simplifierLigne(points, tol) {
+  if (points.length < 3) return points;
+  const garder = new Uint8Array(points.length);
+  garder[0] = garder[points.length - 1] = 1;
+  const pile = [[0, points.length - 1]];
+  while (pile.length) {
+    const [a, b] = pile.pop();
+    const [ax, ay] = points[a];
+    const [bx, by] = points[b];
+    const dx = bx - ax, dy = by - ay;
+    const long = Math.hypot(dx, dy) || 1e-12;
+    let max = 0, imax = -1;
+    for (let i = a + 1; i < b; i++) {
+      // Corde de longueur nulle (anneau fermé) : distance au point de départ.
+      const d = Math.hypot(dx, dy) < 1e-12
+        ? Math.hypot(points[i][0] - ax, points[i][1] - ay)
+        : Math.abs(dy * (points[i][0] - ax) - dx * (points[i][1] - ay)) / long;
+      if (d > max) (max = d), (imax = i);
+    }
+    if (max > tol) {
+      garder[imax] = 1;
+      pile.push([a, imax], [imax, b]);
+    }
+  }
+  return points.filter((_, i) => garder[i]);
+}
+
+// Point (lon, lat) dans un MultiPolygon GeoJSON, trous compris (enclaves).
+function dansAnneau(px, py, anneau) {
+  let dedans = false;
+  for (let i = 0, j = anneau.length - 1; i < anneau.length; j = i++) {
+    const [xi, yi] = anneau[i];
+    const [xj, yj] = anneau[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) dedans = !dedans;
+  }
+  return dedans;
+}
+export function dansContour(lon, lat, contour) {
+  return contour.some(([ext, ...trous]) => dansAnneau(lon, lat, ext) && !trous.some((t) => dansAnneau(lon, lat, t)));
+}
+
+// LiftRadar (https://liftradar.eu, CC BY 4.0) : bulletins des stations suisses.
+// Chaque fiche est rattachée à une station dont le cadre est à moins de 2 km de son village : celle
+// de même nom s'il y en a une, sinon la plus proche, puis la plus petite. Un grand domaine reçoit ainsi
+// toutes ses fiches (Verbier, Nendaz, Veysonnaz… → 4 Vallées).
+export function affecterLiftradar(stations, fiches) {
+  const resultat = new Map();
+  for (const f of fiches) {
+    const { lat, lon } = f.location || {};
+    if (lat == null || lon == null) continue;
+    // Village à moins de 2 km du domaine : la gare de départ est souvent juste hors du tracé des pistes.
+    const d = (s) => distanceBboxKm(lon, lat, s.bbox);
+    const proches = stations.filter((s) => d(s) <= 2);
+    if (!proches.length) continue;
+    const nom = (s) => Math.max(similarite(f.name, s.nom), similarite(f.id.replace(/-/g, " "), s.nom));
+    const memeNom = proches.filter((s) => nom(s) >= 0.5).sort((a, b) => nom(b) - nom(a));
+    const s = memeNom[0] ?? proches.sort((a, b) => d(a) - d(b) || aire(a.bbox) - aire(b.bbox))[0];
+    if (!resultat.has(s.id)) resultat.set(s.id, []);
+    resultat.get(s.id).push(f.id);
+  }
+  return resultat;
+}
+
+// Bulletin du jour d'une station suisse : somme des fiches LiftRadar de son domaine,
+// neige la plus haute en haut et la plus basse en bas. Même forme que entreeDirect.
+export function entreeLiftradar(fiches) {
+  const somme = (cle, champ) => {
+    const v = fiches.map((f) => f[cle]?.[champ]).filter((x) => x != null);
+    return v.length ? v.reduce((a, b) => a + b, 0) : null;
+  };
+  const valeurs = (champ) => fiches.map((f) => f.snow?.[champ]).filter((x) => x != null);
+  const haut = valeurs("mountain_cm");
+  const bas = valeurs("valley_cm");
+  const remonteesTotal = somme("lifts", "total");
+  const releves = fiches.map((f) => f.checked_at || f.fetched_at).filter(Boolean).sort();
+  return {
+    fiche: "https://liftradar.eu/",
+    chiffres: null,
+    bulletin: remonteesTotal
+      ? {
+          releveLe: releves[0] ?? null,
+          pistesOuvertes: somme("slopes", "open"),
+          pistesTotal: somme("slopes", "total"),
+          remonteesOuvertes: somme("lifts", "open"),
+          remonteesTotal,
+          parNiveau: null,
+          neigeBasCm: bas.length ? Math.min(...bas) : null,
+          neigeHautCm: haut.length ? Math.max(...haut) : null,
+          derniereChute: null,
+          source: "liftradar",
+        }
+      : null,
+    forfait: null,
+  };
+}

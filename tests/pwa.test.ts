@@ -129,3 +129,62 @@ describe("barre d'état de l'appli installée (iOS 26 et suivants)", () => {
     expect(regle).toMatch(/pointer-events:\s*none/);
   });
 });
+
+describe("noms des stations sur la carte", () => {
+  const main = fs.readFileSync("src/main.ts", "utf8");
+  const couche = main.slice(main.indexOf('id: "stations-nom"'), main.indexOf('id: "stations-nom"') + 900);
+  it("se distinguent des noms de villes IGN : texte blanc sur halo ardoise", () => {
+    expect(couche).toMatch(/"text-color": "#FFFFFF"/);
+    expect(couche).toMatch(/"text-halo-color": "#1F2A36"/);
+  });
+});
+
+describe("fond de carte en Suisse", () => {
+  const main = fs.readFileSync("src/main.ts", "utf8");
+  it("passe par le fond mixte IGN / swisstopo, avec la mention de swisstopo", () => {
+    expect(main).toMatch(/installerFondMixte\(/);
+    expect(main).toMatch(/"mixte:\/\/plan\/\{z\}\/\{x\}\/\{y\}"/);
+    expect(main).toMatch(/"mixte:\/\/photo\/\{z\}\/\{x\}\/\{y\}"/);
+    expect(main).toMatch(/ATTRIBUTION_SWISSTOPO/);
+  });
+  it("affiche les prix dans la devise de la station", () => {
+    expect(main).toMatch(/formaterPrix\(v, langue, s\.pays === "CH" \? "CHF" : "EUR"\)/);
+  });
+});
+
+describe("service worker : contour de la Suisse", () => {
+  it("garde suisse.json en cache comme les autres données", () => {
+    expect(sw).toMatch(/suisse\.json/);
+  });
+});
+
+describe("Suisse : sources et secours", () => {
+  const main = fs.readFileSync("src/main.ts", "utf8");
+  const i18n = fs.readFileSync("src/i18n.ts", "utf8");
+  it("cite LiftRadar (CC BY 4.0) et ses sources pour un bulletin suisse", () => {
+    expect(main).toMatch(/b\.source === "liftradar"/);
+    expect(main).toMatch(/liftradar\.eu/);
+    expect(main).toMatch(/infosnow\.ch/);
+  });
+  it("donne le numéro de la Rega pour la Suisse, en français et en anglais", () => {
+    expect(i18n.match(/1414/g)?.length).toBe(2);
+  });
+});
+
+describe("Suisse : textes de la fiche", () => {
+  const main = fs.readFileSync("src/main.ts", "utf8");
+  const i18n = fs.readFileSync("src/i18n.ts", "utf8");
+  it("nomme la source des remontées ouvertes selon le pays", () => {
+    expect(main).toMatch(/t\.noteRemonteesStation\(s\.nbRemontees, s\.pays === "CH" \? "liftradar\.eu" : "skiradar\.fr"\)/);
+  });
+  it("ne réserve plus les photos aériennes à l'IGN", () => {
+    expect(i18n).not.toMatch(/titrePhoto: ".*IGN/);
+  });
+});
+
+describe("prix : remarque du tableau annuel", () => {
+  const main = fs.readFileSync("src/main.ts", "utf8");
+  it("affiche la remarque (tarif dynamique, conditions) dans la fiche, en français seulement car saisie en français", () => {
+    expect(main).toMatch(/p\?\.remarque && langue === "fr"/);
+  });
+});

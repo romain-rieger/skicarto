@@ -10,6 +10,7 @@ import "@fontsource/barlow/600.css";
 import "@fontsource/barlow-semi-condensed/600.css";
 import "@fontsource/barlow-semi-condensed/700.css";
 import "./style.css";
+import { ATTRIBUTION_SWISSTOPO, installerFondMixte } from "./fond";
 import { TEXTES, ages, langueInitiale, memoriserLangue, type Langue } from "./i18n";
 import {
   celluleNeige,
@@ -17,7 +18,7 @@ import {
   comptageRemontees,
   degres,
   echapper,
-  formaterEuros,
+  formaterPrix,
   lienSur,
   expressionRayon,
   partOuverte,
@@ -50,6 +51,7 @@ interface Station {
   bbox: [number, number, number, number]; // cadre du domaine : ouest, sud, est, nord
   relie: { nom: string; km: number } | null; // grand domaine auquel la station est reliée
   skiradar: string | null;
+  pays: "FR" | "CH";
 }
 
 // Tableaux annuels (donnees/*.csv) : prix des forfaits et chiffres annoncés par la station.
@@ -63,6 +65,7 @@ interface Prix {
   senior_journee: number | null;
   senior_ages: string | null;
   gratuit: string | null;
+  remarque: string | null;
   date_releve: string;
   source: string;
 }
@@ -109,9 +112,10 @@ async function chargerDirect() {
   if (stationOuverte) rendreFiche(stationOuverte);
 }
 
-// Fond de carte : Plan IGN (Géoplateforme, données publiques, sans clé).
-const tuilesIGN = (couche: string, format: string, grille = "PM") =>
-  `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${couche}&STYLE=normal&TILEMATRIXSET=${grille}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${format}`;
+// Fond de carte : Plan IGN (Géoplateforme) en France, carte nationale swisstopo en Suisse,
+// données publiques sans clé, assemblées tuile par tuile à la frontière (src/fond.ts).
+installerFondMixte(`${BASE}data/suisse.json`);
+const IGN = '<a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN-F / Géoplateforme</a>';
 
 const carte = new maplibregl.Map({
   container: "carte",
@@ -128,18 +132,18 @@ const carte = new maplibregl.Map({
     sources: {
       plan: {
         type: "raster",
-        tiles: [tuilesIGN("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png")],
+        tiles: ["mixte://plan/{z}/{x}/{y}"],
         tileSize: 256,
         maxzoom: 18,
-        attribution: '<a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN-F / Géoplateforme</a>',
+        attribution: `${IGN} | ${ATTRIBUTION_SWISSTOPO}`,
       },
-      // Photographies aériennes IGN (BD ORTHO), données publiques sans clé.
+      // Photographies aériennes : BD ORTHO (IGN) en France, SWISSIMAGE (swisstopo) en Suisse.
       photo: {
         type: "raster",
-        tiles: [tuilesIGN("ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg", "PM_0_19")],
+        tiles: ["mixte://photo/{z}/{x}/{y}"],
         tileSize: 256,
         maxzoom: 19,
-        attribution: '<a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN-F / Géoplateforme</a>',
+        attribution: `${IGN} | ${ATTRIBUTION_SWISSTOPO}`,
       },
       // Relief : modèle numérique de terrain libre (Terrain Tiles, AWS Open Data), encodage « terrarium ».
       relief: {
@@ -326,12 +330,17 @@ async function chargerDonnees() {
       "text-field": ["step", ["zoom"], nomSiAuMoins(60), 8, nomSiAuMoins(20), 9, nomSiAuMoins(5), 10, ["get", "nom"]],
       "symbol-sort-key": ["-", 0, ["get", "kmTotal"]],
       "text-font": ["Noto Sans Bold"],
-      "text-size": ["interpolate", ["linear"], ["zoom"], 8, 12, 13, 15],
-      "text-radial-offset": 0.9,
+      "text-size": ["interpolate", ["linear"], ["zoom"], 8, 13, 13, 17],
+      "text-radial-offset": 1.1,
       "text-anchor": "top",
       "text-max-width": 9,
     },
-    paint: { "text-color": "#1F2A36", "text-halo-color": "#FFFFFF", "text-halo-width": 2 },
+    paint: {
+      // Inverse des noms de lieux IGN (texte sombre sur halo clair) : les stations ressortent du fond.
+      "text-color": "#FFFFFF",
+      "text-halo-color": "#1F2A36",
+      "text-halo-width": 2.5,
+    },
   });
 }
 
@@ -497,7 +506,7 @@ function rendreFiche(s: Station) {
         }${km}</p>`;
   const notePistes = { station: t.noteStation, tableau: t.noteOfficiel, osm: t.noteEstimation, aucun: "" }[cp.source];
 
-  const euros = (v: number | null) => formaterEuros(v, langue);
+  const euros = (v: number | null) => formaterPrix(v, langue, s.pays === "CH" ? "CHF" : "EUR");
   const p = s.prix;
   const forfait = direct?.[s.slug]?.forfait ?? null;
   const pa = prixAffiches(p, forfait);
@@ -519,6 +528,10 @@ function rendreFiche(s: Station) {
       ]
         .filter(Boolean)
         .join("<br>")}</p>` : pa.enfant != null ? `<p class="prix-autres">${t.enfant} : ${euros(pa.enfant)}</p>` : ""}
+      ${
+        // Remarque du tableau annuel (tarif dynamique, conditions), saisie en français.
+        p?.remarque && langue === "fr" ? `<p class="note">${echapper(p.remarque)}</p>` : ""
+      }
       <p class="note">${p ? t.notePrix : echapper(t.notePrixSkiradar(forfait?.nom ?? null, forfait?.origine ?? null, forfait?.saisonForfait ?? null))}${
         lienSur(p ? p.source : forfait?.source) ? ` <a href="${encodeURI(lienSur(p ? p.source : forfait?.source)!)}" target="_blank" rel="noopener">${t.voirTarifs}</a>` : ""
       }</p>
@@ -562,7 +575,7 @@ function rendreFiche(s: Station) {
           : ""
       }
       <ul class="remontees">${remontees}</ul>
-      <p class="note">${cr.source === "station" ? t.noteRemonteesStation(s.nbRemontees) : t.noteRemonteesOsm}</p>
+      <p class="note">${cr.source === "station" ? t.noteRemonteesStation(s.nbRemontees, s.pays === "CH" ? "liftradar.eu" : "skiradar.fr") : t.noteRemonteesOsm}</p>
     </section>
     ${
       s.vue
@@ -617,7 +630,12 @@ function rendreDirect(s: Station): string {
       ${compteur(b.pistesOuvertes, totalDomaine ?? b.pistesTotal, t.pistesOuvertes)}
     </div>
     ${neige}
-    <p class="note">${quand} · ${t.source} <a href="${encodeURI(lienSur(d?.fiche) ?? "https://skiradar.fr")}" target="_blank" rel="noopener">skiradar.fr</a></p>
+    <p class="note">${quand} · ${t.source} ${
+      // Suisse : LiftRadar (CC BY 4.0), qui reprend infosnow.ch et les stations de mesure du SLF.
+      b.source === "liftradar"
+        ? `<a href="https://liftradar.eu/" target="_blank" rel="noopener">liftradar.eu</a> (<a href="https://infosnow.ch/" target="_blank" rel="noopener">infosnow.ch</a>, SLF), CC BY 4.0`
+        : `<a href="${encodeURI(lienSur(d?.fiche) ?? "https://skiradar.fr")}" target="_blank" rel="noopener">skiradar.fr</a>`
+    }</p>
   </section>`;
 }
 

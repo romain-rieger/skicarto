@@ -1,13 +1,13 @@
 # SkiCarto
 
-Carte web des domaines skiables français (prototype : massif de l'Oisans).
+Carte web des domaines skiables de France, du Valais et des Alpes vaudoises.
 Application web installable (PWA), sans serveur : site statique + données préparées à l'avance.
 
 ## Commandes
 
 - `npm run dev` : lance la carte en local sur http://127.0.0.1:5173
 - `npm run data` : recalcule les données de la carte (`public/data/`) à partir des fichiers OpenSkiMap de `data-raw/`
-- `npm run direct` : récupère le bulletin du jour (ouvertures, neige, nombre de pistes déclaré) depuis skiradar.fr dans `public/data/direct.json`
+- `npm run direct` : récupère le bulletin du jour (ouvertures, neige, nombre de pistes déclaré) depuis skiradar.fr (France) et liftradar.eu (Suisse) dans `public/data/direct.json`
 - `npm test` : lance les tests (Vitest, dossier `tests/`)
 - `npm run build` : vérifie les types, lance les tests puis produit la version à publier dans `dist/`
 
@@ -25,7 +25,7 @@ for f in ski_areas runs lifts; do curl -s --compressed -o data-raw/$f.geojson ht
 
 ## Organisation
 
-- `scripts/build-data.mjs` : sélection des stations de ski alpin en service en France, domaines reliés, pistes et remontées, rapprochement avec SkiRadar
+- `scripts/build-data.mjs` : sélection des stations de ski alpin en service en France, en Valais et dans les Alpes vaudoises (contour de la Suisse : swisstopo), rapprochement des stations suisses avec LiftRadar, domaines reliés, pistes et remontées, rapprochement avec SkiRadar
 - `scripts/corrections.json` : corrections manuelles de la sélection (nom, identifiant, fiche SkiRadar, exclusion) et saison en cours
 - `donnees/correspondances-skiradar.csv` : rapprochement automatique stations ↔ fiches SkiRadar, à relire après chaque `npm run data`
 - `public/data/stations.geojson` : un point par station, chargé à l'ouverture ; `public/data/domaines/<slug>.json` : pistes et remontées d'une station, chargées au zoom
@@ -36,12 +36,14 @@ for f in ski_areas runs lifts; do curl -s --compressed -o data-raw/$f.geojson ht
 ## Sources et licences
 
 - Pistes et remontées : © contributeurs OpenStreetMap, via OpenSkiMap (licence ODbL)
-- Fond de carte : Plan IGN, Géoplateforme (IGN-F)
-- Photographies aériennes : BD ORTHO IGN, Géoplateforme (IGN-F)
+- Fond de carte : Plan IGN, Géoplateforme (IGN-F) en France ; carte nationale swisstopo en Suisse, découpée au contour du pays (`src/fond.ts`)
+- Photographies aériennes : BD ORTHO IGN, Géoplateforme (IGN-F) en France ; SWISSIMAGE swisstopo en Suisse
+- Contour de la Suisse : swissBOUNDARIES3D, swisstopo (API geo.admin.ch), allégé dans `public/data/suisse.json`
 - Relief 3D : Terrain Tiles (AWS Open Data, encodage terrarium), sans clé
 - Prévisions de neige : Open-Meteo (CC BY 4.0), interrogé depuis le navigateur à l’ouverture d’une fiche
 - Prix et chiffres officiels : sites des stations (lien source dans chaque ligne des tableaux)
 - Ouvertures, neige et nombre de pistes déclarés : skiradar.fr (déclarations des stations à l'ANMSM), réutilisation avec attribution
+- Ouvertures et neige des stations suisses : liftradar.eu (CC BY 4.0), d'après infosnow.ch et les stations de mesure du SLF
 
 ## Nombre de pistes affiché
 

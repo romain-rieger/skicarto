@@ -11,6 +11,11 @@ describe("ages : traduction des tranches d'âge des tableaux de prix", () => {
     expect(ages("5-12 ans", "en")).toBe("5-12 years");
     expect(ages("moins de 3 ans et 75 ans et plus", "en")).toBe("under 3 and 75 and over");
   });
+  it("traduit les années de naissance des grilles suisses", () => {
+    expect(ages("6-15 ans (nés en 2011-2020)", "en")).toBe("6-15 years (born 2011-2020)");
+    expect(ages("65 ans et plus (nés en 1961 ou avant)", "en")).toBe("65 and over (born 1961 or earlier)");
+    expect(ages("moins de 6 ans (nés en 2021 et après)", "en")).toBe("under 6 (born 2021 or later)");
+  });
 });
 
 describe("TEXTES : les deux langues ont les mêmes clés", () => {

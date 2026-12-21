@@ -1,6 +1,6 @@
 // Préparation des données (scripts/) : lecture des tableaux annuels et du flux SkiRadar.
 import { describe, expect, it } from "vitest";
-import { COULEUR, FAMILLE, entreeDirect, hierarchie, lireCsvTexte, nettoyerNom, partFrance, rapprocher, slugifier } from "../scripts/lib.mjs";
+import { COULEUR, FAMILLE, entreeDirect, hierarchie, lireCsvTexte, nettoyerNom, affecterLiftradar, dansContour, entreeLiftradar, paysDe, partFrance, partZone, rapprocher, simplifierLigne, slugifier } from "../scripts/lib.mjs";
 
 describe("lireCsvTexte", () => {
   const csv = "\uFEFFslug;station;adulte_journee;enfant_ages;remarque\r\nalpe-d-huez;Alpe d'Huez;68;5-12 ans;\r\nla-grave;La Grave;67.5;;non balisé\r\n";
@@ -178,5 +178,105 @@ describe("rapprocher : choix entre plusieurs fiches d'un même domaine", () => {
     expect(rapprocher(liberte, [chatel]).get("l")?.skiradar).toBe("chatel");
     expect(rapprocher(liberte, [{ ...chatel, alpin: false }]).size).toBe(0);
     expect(rapprocher(liberte, [{ ...chatel, geo: { lat: 46.35, lng: 6.84 } }]).size).toBe(0);
+  });
+});
+
+describe("partZone : part des communes dans la zone couverte (France, Valais, Alpes vaudoises)", () => {
+  const lieu = (pays: string, region = "") => ({ iso3166_1Alpha2: pays, iso3166_2: region });
+  it("compte la France et le Valais entiers", () => {
+    expect(partZone([lieu("FR", "FR-74"), lieu("CH", "CH-VS")], 7)).toBe(1);
+  });
+  it("ne garde le canton de Vaud qu'à l'est de 6,8° (Alpes vaudoises, pas le Jura vaudois)", () => {
+    expect(partZone([lieu("CH", "CH-VD")], 7.1)).toBe(1);
+    expect(partZone([lieu("CH", "CH-VD")], 6.5)).toBe(0);
+  });
+  it("exclut les autres cantons et pays, et vaut 0 sans commune", () => {
+    expect(partZone([lieu("CH", "CH-BE"), lieu("IT", "IT-AO"), lieu("CH", "CH-VS"), lieu("CH", "CH-VS")], 7.5)).toBe(0.5);
+    expect(partZone(undefined, 7)).toBe(0);
+  });
+});
+
+describe("paysDe : pays majoritaire des communes d'un domaine", () => {
+  const lieu = (pays: string) => ({ iso3166_1Alpha2: pays });
+  it("donne le pays le plus représenté, la France en cas d'égalité", () => {
+    expect(paysDe([lieu("CH"), lieu("CH"), lieu("FR")])).toBe("CH");
+    expect(paysDe([lieu("CH"), lieu("FR")])).toBe("FR");
+    expect(paysDe([])).toBe("FR");
+  });
+});
+
+describe("simplifierLigne : allègement d'un tracé (Douglas-Peucker)", () => {
+  it("garde les extrémités et enlève les points alignés", () => {
+    expect(simplifierLigne([[0, 0], [1, 0.00001], [2, 0], [3, 0]], 0.001)).toEqual([[0, 0], [3, 0]]);
+  });
+  it("garde un sommet qui s'écarte plus que la tolérance", () => {
+    expect(simplifierLigne([[0, 0], [1, 1], [2, 0]], 0.1)).toEqual([[0, 0], [1, 1], [2, 0]]);
+  });
+});
+
+describe("simplifierLigne sur un anneau fermé (premier point = dernier point)", () => {
+  it("garde la forme du polygone", () => {
+    const carre = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]];
+    expect(simplifierLigne(carre, 0.01)).toEqual(carre);
+  });
+});
+
+describe("dansContour : point dans un MultiPolygon (pays d'une station)", () => {
+  const carre = [[[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]], [[0.5, 0.5], [1, 0.5], [1, 1], [0.5, 1], [0.5, 0.5]]]];
+  it("dit vrai à l'intérieur, faux dehors et dans un trou (enclave)", () => {
+    expect(dansContour(1.5, 1.5, carre)).toBe(true);
+    expect(dansContour(3, 1, carre)).toBe(false);
+    expect(dansContour(0.7, 0.7, carre)).toBe(false);
+  });
+});
+
+describe("affecterLiftradar : stations suisses et fiches LiftRadar", () => {
+  const vallees = { id: "v", nom: "4 Vallées – Verbier", bbox: [7.15, 46.05, 7.45, 46.25] as number[] };
+  const zermatt = { id: "z", nom: "Zermatt – Cervinia", bbox: [7.6, 45.9, 7.85, 46.05] as number[] };
+  const fiche = (id: string, name: string, lat: number, lon: number) => ({ id, name, location: { lat, lon } });
+  it("regroupe les fiches situées dans un grand domaine (Verbier, Nendaz… → 4 Vallées)", () => {
+    const r = affecterLiftradar([vallees, zermatt], [fiche("verbier", "Verbier", 46.09, 7.23), fiche("nendaz", "Nendaz", 46.18, 7.29), fiche("zermatt", "Zermatt", 46.01, 7.74)]);
+    expect(r.get("v")).toEqual(["verbier", "nendaz"]);
+    expect(r.get("z")).toEqual(["zermatt"]);
+  });
+  it("donne une fiche commune à deux cadres à la station de même nom, sinon au plus petit domaine", () => {
+    const morgins = { id: "m", nom: "Morgins", bbox: [6.83, 46.22, 6.88, 46.26] };
+    const champery = { id: "c", nom: "Champéry", bbox: [6.8, 46.15, 6.9, 46.25] };
+    const r = affecterLiftradar([morgins, champery], [fiche("morgins", "Morgins", 46.237, 6.858), fiche("x", "Autre", 46.23, 6.86)]);
+    expect(r.get("m")).toEqual(["morgins", "x"]);
+    expect(r.has("c")).toBe(false);
+  });
+  it("ignore une fiche hors de tout domaine", () => {
+    expect(affecterLiftradar([zermatt], [fiche("adelboden", "Adelboden", 46.49, 7.56)]).size).toBe(0);
+  });
+});
+
+describe("entreeLiftradar : bulletin du jour d'une station suisse", () => {
+  const fiche = (lifts: object | null, slopes: object | null, mountain: number | null, valley: number | null) => ({
+    checked_at: "2026-12-21T13:41:42+01:00",
+    lifts,
+    slopes,
+    snow: { mountain_cm: mountain, valley_cm: valley },
+  });
+  it("additionne les ouvertures des fiches d'un même domaine et garde la neige la plus haute et la plus basse", () => {
+    const e = entreeLiftradar([
+      fiche({ open: 13, total: 17 }, { open: 30, total: 40 }, 170, 20),
+      fiche({ open: 10, total: 10 }, { open: 5, total: 10 }, 15, null),
+    ]);
+    expect(e.bulletin).toMatchObject({ remonteesOuvertes: 23, remonteesTotal: 27, pistesOuvertes: 35, pistesTotal: 50, neigeHautCm: 170, neigeBasCm: 20, source: "liftradar" });
+    expect(e.bulletin.releveLe).toBe("2026-12-21T13:41:42+01:00");
+    expect(e.chiffres).toBeNull();
+    expect(e.forfait).toBeNull();
+    expect(e.fiche).toBe("https://liftradar.eu/");
+  });
+  it("ne publie pas de bulletin sans remontées connues", () => {
+    expect(entreeLiftradar([fiche(null, null, 50, null)]).bulletin).toBeNull();
+  });
+});
+
+describe("affecterLiftradar : village au pied du domaine", () => {
+  it("rattache une fiche dont le village est à moins de 2 km du cadre des pistes", () => {
+    const anzere = { id: "a", nom: "Anzère", bbox: [7.38, 46.3, 7.42, 46.33] };
+    expect(affecterLiftradar([anzere], [{ id: "anzere", name: "Anzère", location: { lat: 46.2947, lon: 7.3947 } }]).get("a")).toEqual(["anzere"]);
   });
 });

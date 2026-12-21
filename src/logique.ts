@@ -26,6 +26,7 @@ export interface Bulletin {
   neigeHautCm: number | null;
   derniereChute: string | null;
   parNiveau: Record<string, { ouvertes: number | null; total: number | null }> | null;
+  source: string | null; // « liftradar » pour les stations suisses, sinon origine SkiRadar (anmsm, station…)
 }
 // Forfait adulte publié par SkiRadar (direct.json).
 export interface Forfait {
@@ -93,15 +94,18 @@ export function comptageRemontees(
   return { source: "osm", total: s.nbRemontees, ouvertes: null };
 }
 
-// Prix en euros : décimales seulement si le prix n'est pas rond.
-export function formaterEuros(v: number | null, langue: Langue): string {
+// Prix dans la devise de la station (euros en France, francs suisses en Suisse) :
+// décimales seulement si le prix n'est pas rond.
+export type Devise = "EUR" | "CHF";
+export function formaterPrix(v: number | null, langue: Langue, devise: Devise = "EUR"): string {
   if (v == null) return "–";
   if (v === 0) return TEXTES[langue].gratuitMot;
   const nombre = new Intl.NumberFormat(langue === "fr" ? "fr-FR" : "en-GB", {
     minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
   }).format(v);
-  return `${nombre} €`;
+  return devise === "CHF" ? `${nombre} CHF` : `${nombre} €`;
 }
+export const formaterEuros = (v: number | null, langue: Langue) => formaterPrix(v, langue, "EUR");
 
 // Neige fraîche prévue sur une journée, en cm ; « fort » à partir de 5 cm.
 export function celluleNeige(v: number): { texte: string; fort: boolean } {
@@ -213,4 +217,35 @@ export function prixAffiches(tableau: PrixTableau | null, forfait: Forfait | nul
     enfant: forfait.enfantJournee,
     nomForfait: forfait.nom,
   };
+}
+
+// Fond de carte swisstopo en Suisse : chaque tuile est classée par rapport au contour du pays.
+// « dehors » : fond IGN seul ; « dedans » : fond swisstopo seul ; « bord » : les deux, découpés au contour.
+export type Contour = number[][][][]; // MultiPolygon GeoJSON, en degrés
+export function lonLatTuile(z: number, x: number, y: number): [number, number, number, number] {
+  const n = 2 ** z;
+  const lat = (t: number) => (180 / Math.PI) * Math.atan(Math.sinh(Math.PI - (2 * Math.PI * t) / n));
+  return [(x / n) * 360 - 180, lat(y + 1), ((x + 1) / n) * 360 - 180, lat(y)];
+}
+function dansAnneau(px: number, py: number, anneau: number[][]): boolean {
+  let dedans = false;
+  for (let i = 0, j = anneau.length - 1; i < anneau.length; j = i++) {
+    const [xi, yi] = anneau[i];
+    const [xj, yj] = anneau[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) dedans = !dedans;
+  }
+  return dedans;
+}
+export function dansContour(lon: number, lat: number, contour: Contour): boolean {
+  return contour.some(([ext, ...trous]) => dansAnneau(lon, lat, ext) && !trous.some((t) => dansAnneau(lon, lat, t)));
+}
+export function classerTuile(z: number, x: number, y: number, contour: Contour): "dehors" | "dedans" | "bord" {
+  const [o, s, e, n] = lonLatTuile(z, x, y);
+  // Un sommet du contour dans la tuile : la frontière la traverse.
+  for (const poly of contour)
+    for (const anneau of poly) for (const [lon, lat] of anneau) if (lon >= o && lon <= e && lat >= s && lat <= n) return "bord";
+  const coins = [[o, s], [o, n], [e, s], [e, n]].map(([lon, lat]) => dansContour(lon, lat, contour));
+  if (coins.every(Boolean)) return "dedans";
+  if (coins.some(Boolean)) return "bord";
+  return "dehors";
 }

@@ -1,6 +1,6 @@
 // Règles d'affichage de la fiche station (fonctions pures, sans carte ni navigateur).
 import { describe, expect, it } from "vitest";
-import { celluleNeige, comptagePistes, comptageRemontees, degres, echapper, formaterEuros, lienSur, partOuverte, pistesOuvertes, PALIERS_PASTILLE, expressionRayon, prixAffiches, rayonPastille, rechercherStations, stationsVisibles } from "../src/logique";
+import { celluleNeige, comptagePistes, comptageRemontees, degres, echapper, formaterEuros, formaterPrix, classerTuile, lienSur, partOuverte, pistesOuvertes, PALIERS_PASTILLE, expressionRayon, prixAffiches, rayonPastille, rechercherStations, stationsVisibles } from "../src/logique";
 
 const osm = { verte: 14, bleue: 45, rouge: 18, noire: 11 };
 const station = (officiel: any = null) => ({ officiel, pistesOsm: osm, kmTotal: 180.4 });
@@ -209,5 +209,28 @@ describe("prixAffiches : tableau annuel d'abord, sinon prix publiés par SkiRada
   });
   it("renvoie null sans aucun prix", () => {
     expect(prixAffiches(null, null)).toBeNull();
+  });
+});
+
+describe("formaterPrix : prix dans la devise de la station", () => {
+  it("écrit les euros comme formaterEuros et les francs suisses avec CHF", () => {
+    expect(formaterPrix(68, "fr", "EUR")).toBe("68 €");
+    expect(formaterPrix(79, "fr", "CHF")).toBe("79 CHF");
+    expect(formaterPrix(92.5, "en", "CHF")).toBe("92.50 CHF");
+    expect(formaterPrix(0, "fr", "CHF")).toBe("gratuit");
+  });
+});
+
+describe("classerTuile : position d'une tuile de carte par rapport à la Suisse", () => {
+  // Carré grossier autour du Valais, en degrés (anneau extérieur fermé).
+  const carre = [[[[6.8, 45.8], [8.5, 45.8], [8.5, 46.6], [6.8, 46.6], [6.8, 45.8]]]];
+  it("dit « dehors » pour une tuile loin du contour", () => {
+    expect(classerTuile(12, 2113, 1470, carre)).toBe("dehors"); // Grenoble
+  });
+  it("dit « dedans » pour une tuile entièrement à l'intérieur", () => {
+    expect(classerTuile(12, 2131, 1453, carre)).toBe("dedans"); // vers Sion
+  });
+  it("dit « bord » pour une tuile coupée par le contour", () => {
+    expect(classerTuile(8, 132, 90, carre)).toBe("bord");
   });
 });

@@ -34,13 +34,21 @@
       "exclure": true,
       "remarque": "Candanchú (Espagne) : domaine étranger, communes françaises seulement voisines."
     },
-    "44e5bfbfe3e11ad75d642cc4225aaab79a936d91": {
-      "exclure": true,
-      "remarque": "Torgon (Suisse) : domaine étranger, communes françaises seulement voisines."
-    },
     "0345d73f7a4bf0f49815ccb16306a3ec6371544b": {
       "skiradar": "les-saisies",
       "remarque": "Espace Diamant : la fiche des Saisies, plus grande station du domaine, plutôt que celle de Bisanne 1500."
+    },
+    "fc76f378a2f19efc5228c60d97c895dde82ac2c5": {
+      "slug": "zermatt",
+      "nom": "Zermatt – Cervinia"
+    },
+    "fa9477e20c9caa871737f7a1348b911870394799": {
+      "slug": "4-vallees",
+      "nom": "4 Vallées – Verbier"
+    },
+    "fc37a3084eeca48d1ce164dc7a5862723aaf2013": {
+      "slug": "saas-fee",
+      "nom": "Saas-Fee"
     }
   }
 }

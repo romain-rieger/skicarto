@@ -1,21 +1,25 @@
 // Prépare les données de la carte à partir des fichiers OpenSkiMap (data-raw/) et du flux SkiRadar.
+// Zone couverte : la France, le Valais et les Alpes vaudoises (voir partZone dans lib.mjs).
 // Entrée : data-raw/ski_areas.geojson, runs.geojson, lifts.geojson
 //   (téléchargés depuis https://tiles.openskimap.org/geojson/, licence ODbL),
+//   data-raw/suisse-frontiere.json (contour de la Suisse, API geo.admin.ch, swisstopo, données libres),
 //   scripts/corrections.json (corrections manuelles), donnees/*.csv (tableaux annuels).
 // Sortie :
 //   public/data/stations.geojson : un point par station, avec ses chiffres (chargé au démarrage) ;
 //   public/data/domaines/<slug>.json : pistes et remontées d'une station (chargées au zoom) ;
+//   public/data/suisse.json : contour simplifié de la Suisse (fond de carte swisstopo) ;
 //   donnees/correspondances-skiradar.csv : rapprochement automatique avec SkiRadar, à relire.
 // Usage : npm run data
 
 import fs from "node:fs";
 import readline from "node:readline";
 import path from "node:path";
-import { COULEUR, FAMILLE, distanceBboxKm, hierarchie, lireCsvTexte, nettoyerNom, partFrance, rapprocher, similarite, slugifier } from "./lib.mjs";
+import { affecterLiftradar, dansContour, COULEUR, FAMILLE, distanceBboxKm, hierarchie, lireCsvTexte, nettoyerNom, partZone, rapprocher, simplifierLigne, similarite, slugifier } from "./lib.mjs";
 
 const RAW = "data-raw";
 const OUT = "public/data";
 const FLUX = "https://api.skiradar.fr/api/v1/geo-feed?niche=montagne&limit=500";
+const LIFTRADAR = "https://liftradar.eu/json/index.json"; // stations suisses (CC BY 4.0)
 const config = JSON.parse(fs.readFileSync("scripts/corrections.json", "utf8"));
 const corrections = config.stations;
 
@@ -46,18 +50,23 @@ function lireCsv(fichier) {
 const prix = lireCsv(`donnees/prix-forfaits-${config.saison}.csv`);
 const officiel = lireCsv(`donnees/chiffres-officiels-${config.saison}.csv`);
 
-// 1. Domaines de ski alpin en service, majoritairement en France
+// Contour de la Suisse : pays des stations frontalières et découpe du fond swisstopo.
+const frontiere = JSON.parse(fs.readFileSync(path.join(RAW, "suisse-frontiere.json"), "utf8")).feature.geometry;
+
+// 1. Domaines de ski alpin en service, majoritairement dans la zone couverte
 const tous = JSON.parse(fs.readFileSync(path.join(RAW, "ski_areas.geojson"), "utf8")).features.filter(
   (f) => f.properties.type === "skiArea" && (f.properties.activities || []).includes("downhill")
 );
 const parId = new Map(tous.map((f) => [f.properties.id, f]));
-const voisins = new Set(tous.filter((f) => partFrance(f.properties.places) > 0).map((f) => f.properties.id));
+const lonDe = (f) => (f.properties.viewportHint?.center || premierPoint(f.geometry.coordinates))[0];
+const part = (f) => partZone(f.properties.places, lonDe(f));
+const voisins = new Set(tous.filter((f) => part(f) > 0).map((f) => f.properties.id));
 const candidats = new Set(
   tous
-    .filter((f) => f.properties.status === "operating" && partFrance(f.properties.places) >= 0.5 && !corrections[f.properties.id]?.exclure)
+    .filter((f) => f.properties.status === "operating" && part(f) >= 0.5 && !corrections[f.properties.id]?.exclure)
     .map((f) => f.properties.id)
 );
-console.log(`${candidats.size} domaines de ski alpin en service en France`);
+console.log(`${candidats.size} domaines de ski alpin en service (France, Valais, Alpes vaudoises)`);
 
 // 2. Pistes et remontées des domaines français ou frontaliers
 const pistes = await lireEntites("runs.geojson", (f) => {
@@ -149,7 +158,11 @@ const stations = [...affectees.keys()].map((id) => {
   }
   const b = bboxes.get(id);
   const centre = p.viewportHint?.center || [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
-  const commune = p.places?.find((l) => l.iso3166_1Alpha2 === "FR")?.localized?.en?.locality;
+  const b0 = bboxes.get(id);
+  const c0 = p.viewportHint?.center || [(b0[0] + b0[2]) / 2, (b0[1] + b0[3]) / 2];
+  // Pays : celui du centre du domaine (Torgon est suisse même si des communes françaises le bordent).
+  const pays = dansContour(c0[0], c0[1], frontiere.coordinates) ? "CH" : "FR";
+  const commune = p.places?.find((l) => l.iso3166_1Alpha2 === pays)?.localized?.en?.locality;
   const nom = conf.nom || (p.name ? nettoyerNom(p.name) : commune) || "Station sans nom";
   let slug = conf.slug || slugifier(nom) || id.slice(0, 8);
   while (slugs.has(slug)) slug += "-2";
@@ -167,6 +180,7 @@ const stations = [...affectees.keys()].map((id) => {
       id,
       slug,
       nom,
+      pays,
       site: conf.site || p.websites?.[0] || null,
       altMin: s.minElevation != null ? Math.round(s.minElevation) : null,
       altMax: s.maxElevation != null ? Math.round(s.maxElevation) : null,
@@ -186,7 +200,11 @@ const stations = [...affectees.keys()].map((id) => {
 });
 
 // Noms en double (secteurs d'un même massif) : la commune les distingue, ex. « Les Rousses – Lamoura ».
-const communeDe = (id) => parId.get(id).properties.places?.find((l) => l.iso3166_1Alpha2 === "FR")?.localized?.en?.locality;
+const communeDe = (id) => {
+  const lieux = parId.get(id).properties.places;
+  const pays = stations.find((s) => s.properties.id === id)?.properties.pays;
+  return lieux?.find((l) => l.iso3166_1Alpha2 === pays)?.localized?.en?.locality;
+};
 for (const s of stations) {
   const memes = stations.filter((x) => x.properties.nom === s.properties.nom);
   if (memes.length < 2 || corrections[s.properties.id]?.nom) continue;
@@ -209,7 +227,8 @@ try {
 }
 const fiches = new Map(flux.stations.map((s) => [s.id, s]));
 const auto = rapprocher(
-  stations.map((s) => ({ id: s.properties.id, nom: s.properties.nom, bbox: s.properties.bbox })),
+  // SkiRadar ne couvre que la France : les stations suisses n'ont pas de fiche.
+  stations.filter((s) => s.properties.pays === "FR").map((s) => ({ id: s.properties.id, nom: s.properties.nom, bbox: s.properties.bbox })),
   // Fiches de ski alpin (pistes ou remontées déclarées), seules candidates au rapprochement par position.
   flux.stations.map((f) => ({ ...f, alpin: Boolean(f.pistes && (f.pistes.km || f.pistes.kmDomaineRelie || f.pistes.remontees)) }))
 );
@@ -227,6 +246,28 @@ const sansStation = flux.stations.filter((f) => !stations.some((s) => s.properti
 for (const f of sansStation) lignes.push(["", "", f.id, f.name, "", "", "fiche sans station"].join(";"));
 fs.writeFileSync("donnees/correspondances-skiradar.csv", "\uFEFF" + lignes.join("\n") + "\n");
 console.log(`SkiRadar : ${stations.filter((s) => s.properties.skiradar).length} stations associées, ${sansStation.length} fiches sans station`);
+
+// 4 bis. Rapprochement des stations suisses avec les fiches LiftRadar (ouvertures et neige)
+let indexLR;
+try {
+  const r = await fetch(LIFTRADAR, { headers: { Accept: "application/json", "User-Agent": "SkiCarto (carte des stations)" } });
+  if (!r.ok) throw new Error(String(r.status));
+  indexLR = await r.json();
+  fs.writeFileSync(path.join(RAW, "liftradar.json"), JSON.stringify(indexLR));
+} catch (err) {
+  console.warn(`LiftRadar indisponible (${err.message}) : dernière copie de data-raw/liftradar.json`);
+  indexLR = JSON.parse(fs.readFileSync(path.join(RAW, "liftradar.json"), "utf8"));
+}
+const suisses = stations.filter((s) => s.properties.pays === "CH");
+const lr = affecterLiftradar(
+  suisses.map((s) => ({ id: s.properties.id, nom: s.properties.nom, bbox: s.properties.bbox })),
+  indexLR.resorts.filter((r) => r.country === "ch")
+);
+for (const s of stations) {
+  const conf = corrections[s.properties.id] || {};
+  s.properties.liftradar = "liftradar" in conf ? conf.liftradar : lr.get(s.properties.id) ?? null;
+}
+console.log(`LiftRadar : ${suisses.filter((s) => s.properties.liftradar).length} stations suisses sur ${suisses.length} associées`);
 
 // 5. Écriture
 stations.sort((a, b) => b.properties.kmTotal - a.properties.kmTotal);
@@ -253,4 +294,8 @@ for (const s of stations) {
   if (taille > plusGros.taille) plusGros = { slug, taille };
 }
 console.log(`domaines/ : ${stations.length} fichiers, ${(total / 1e6).toFixed(1)} Mo au total, le plus gros ${plusGros.slug} (${(plusGros.taille / 1e6).toFixed(2)} Mo)`);
+// Contour de la Suisse, allégé (tolérance 0,0002° ≈ 20 m) : découpe du fond swisstopo à la frontière.
+const contour = { type: "MultiPolygon", coordinates: frontiere.coordinates.map((poly) => poly.map((anneau) => arrondi(simplifierLigne(anneau, 0.0002)))) };
+fs.writeFileSync(path.join(OUT, "suisse.json"), JSON.stringify(contour));
+console.log(`suisse.json : ${contour.coordinates[0][0].length} points, ${(fs.statSync(path.join(OUT, "suisse.json")).size / 1e3).toFixed(0)} Ko`);
 for (const ancien of ["pistes.geojson", "remontees.geojson"]) fs.rmSync(path.join(OUT, ancien), { force: true });

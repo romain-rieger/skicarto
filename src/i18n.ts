@@ -56,7 +56,7 @@ export const TEXTES = {
     groupeStations: (n: number) => `${n} stations : zoomer`,
     photo: "Aérien",
     titre3D: "Afficher le relief en 3D",
-    titrePhoto: "Afficher les photos aériennes IGN",
+    titrePhoto: "Afficher les photos aériennes",
     gestesTitre: "Navigation en 3D",
     maPosition: "Ma position",
     bandeauAltitude: "Altitude",
@@ -76,10 +76,10 @@ export const TEXTES = {
     appeler112: "Appeler le 112",
     sms114: "SMS au 114",
     noteSecours:
-      "Le 112 ne reçoit pas les SMS : appelez-le, la position du téléphone est alors transmise automatiquement. Le 114 reçoit les SMS d'urgence. Altitude GPS à ±10 à 30 m ; vitesse mesurée seulement quand l'appli est ouverte.",
+      "Le 112 ne reçoit pas les SMS : appelez-le. En France, la position du téléphone est alors transmise automatiquement et le 114 reçoit les SMS d'urgence. En Suisse, la Rega (secours aérien) répond au 1414. Altitude GPS à ±10 à 30 m ; vitesse mesurée seulement quand l'appli est ouverte.",
     remonteesMot: ["remontée", "remontées"],
-    noteRemonteesStation: (n: number) =>
-      `Total et ouvertures déclarés par la station (source : skiradar.fr). Répartition par type d'après OpenStreetMap, qui recense ${n} remontées, dont certaines hors service ou de liaison. Tracé violet sur la carte.`,
+    noteRemonteesStation: (n: number, source: string) =>
+      `Total et ouvertures déclarés par la station (source : ${source}). Répartition par type d'après OpenStreetMap, qui recense ${n} remontées, dont certaines hors service ou de liaison. Tracé violet sur la carte.`,
     noteRemonteesOsm: "Remontées recensées sur OpenStreetMap. Tracé violet sur la carte.",
     gestesSouris: [
       ["Se déplacer", "clic gauche et glisser"],
@@ -170,7 +170,7 @@ export const TEXTES = {
     groupeStations: (n: number) => `${n} resorts: zoom in`,
     photo: "Aerial",
     titre3D: "Show the terrain in 3D",
-    titrePhoto: "Show IGN aerial photos",
+    titrePhoto: "Show aerial photos",
     gestesTitre: "Moving around in 3D",
     maPosition: "My position",
     bandeauAltitude: "Altitude",
@@ -190,10 +190,10 @@ export const TEXTES = {
     appeler112: "Call 112",
     sms114: "Text 114",
     noteSecours:
-      "In France, 112 does not take text messages: call it and the phone sends its position automatically. 114 takes emergency text messages. GPS altitude ±10 to 30 m; speed is measured only while the app is open.",
+      "112 does not take text messages: call it. In France, the phone then sends its position automatically and 114 takes emergency text messages. In Switzerland, Rega (air rescue) answers on 1414. GPS altitude ±10 to 30 m; speed is measured only while the app is open.",
     remonteesMot: ["lift", "lifts"],
-    noteRemonteesStation: (n: number) =>
-      `Total and openings declared by the resort (source: skiradar.fr). Breakdown by type from OpenStreetMap, which lists ${n} lifts, some of them disused or link lifts. Purple line on the map.`,
+    noteRemonteesStation: (n: number, source: string) =>
+      `Total and openings declared by the resort (source: ${source}). Breakdown by type from OpenStreetMap, which lists ${n} lifts, some of them disused or link lifts. Purple line on the map.`,
     noteRemonteesOsm: "Lifts listed on OpenStreetMap. Purple line on the map.",
     gestesSouris: [
       ["Pan", "left-click and drag"],
@@ -260,6 +260,9 @@ export function ages(texte: string, langue: Langue): string {
   return texte
     .replace(/moins de (\d+) ans/g, "under $1")
     .replace(/(\d+) ans et plus/g, "$1 and over")
+    .replace(/nés en (\d+) ou avant/g, "born $1 or earlier")
+    .replace(/nés en (\d+) et après/g, "born $1 or later")
+    .replace(/nés en (\d+)-(\d+)/g, "born $1-$2")
     .replace(/(\d+)-(\d+) ans/g, "$1-$2 years")
     .replace(/ et /g, " and ");
 }
