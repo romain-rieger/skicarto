@@ -93,7 +93,7 @@ export const TEXTES = {
     chargementPrevisions: "Chargement des prévisions…",
     previsionsIndisponibles: "Prévisions indisponibles pour le moment.",
     notePrevisions: (haut: string, bas: string) =>
-      `Neige fraîche prévue par jour, en cm, à ${haut} m et ${bas} m ; températures minimale et maximale à ${haut} m. Source :`,
+      `Neige fraîche prévue par jour, en cm, à ${haut} m et ${bas} m (en gras : 5 cm ou plus) ; températures minimale et maximale à ${haut} m. Source :`,
     survoler: "Survoler le domaine en 3D",
     arreterSurvol: "Arrêter le survol",
     aujourdhui: "Aujourd'hui",
@@ -199,7 +199,7 @@ export const TEXTES = {
     chargementPrevisions: "Loading the forecast…",
     previsionsIndisponibles: "Forecast unavailable at the moment.",
     notePrevisions: (haut: string, bas: string) =>
-      `Fresh snow forecast per day, in cm, at ${haut} m and ${bas} m; minimum and maximum temperatures at ${haut} m. Source:`,
+      `Fresh snow forecast per day, in cm, at ${haut} m and ${bas} m (in bold: 5 cm or more); minimum and maximum temperatures at ${haut} m. Source:`,
     survoler: "Fly over the ski area in 3D",
     arreterSurvol: "Stop the flyover",
     aujourdhui: "Today",

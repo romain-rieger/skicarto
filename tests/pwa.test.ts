@@ -85,3 +85,12 @@ describe("bandeau des mesures GPS", () => {
     expect(html).toContain('id="masquer-bandeau"');
   });
 });
+
+describe("prévisions de neige", () => {
+  it("met les fortes chutes en gras ardoise, pas en bleu (confusion avec les pistes bleues)", () => {
+    const css = fs.readFileSync("src/style.css", "utf8");
+    const regle = css.match(/\.previsions \.fort \{([^}]*)\}/)?.[1] ?? "";
+    expect(regle).toMatch(/font-weight:\s*700/);
+    expect(regle).toMatch(/color:\s*var\(--ardoise\)/);
+  });
+});

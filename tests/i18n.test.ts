@@ -20,3 +20,10 @@ describe("TEXTES : les deux langues ont les mêmes clés", () => {
     expect(cles(TEXTES.en).sort()).toEqual(cles(TEXTES.fr).sort());
   });
 });
+
+describe("note des prévisions de neige", () => {
+  it("explique la mise en gras des fortes chutes, en français et en anglais", () => {
+    expect(TEXTES.fr.notePrevisions("3 306", "1 124")).toContain("en gras : 5 cm ou plus");
+    expect(TEXTES.en.notePrevisions("3,306", "1,124")).toContain("in bold: 5 cm or more");
+  });
+});

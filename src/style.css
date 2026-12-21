@@ -570,7 +570,7 @@ body {
 
 .previsions .fort {
   font-weight: 700;
-  color: var(--bleue, #1f6fd1);
+  color: var(--ardoise);
 }
 
 .previsions .temp td {
