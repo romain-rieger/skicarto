@@ -60,3 +60,16 @@ describe("direct.json", () => {
     for (const p of stations.filter((s: any) => s.skiradar)) expect(direct.stations, p.slug).toHaveProperty(p.slug);
   });
 });
+
+describe("prix des forfaits relevés à la main (donnees/prix-forfaits-*.csv)", () => {
+  const grandes = stations.slice(0, 40); // stations.geojson est trié par km de pistes décroissants
+  it("couvrent au moins 30 des 40 plus grandes stations", () => {
+    expect(grandes.filter((p: any) => p.prix).length).toBeGreaterThanOrEqual(30);
+  });
+  it("donnent chacun la journée adulte et l'adresse de la page des tarifs", () => {
+    for (const p of stations.filter((s: any) => s.prix)) {
+      expect(p.prix.adulte_journee, p.slug).toBeGreaterThan(0);
+      expect(p.prix.source, p.slug).toMatch(/^https:\/\/\S+$/);
+    }
+  });
+});
