@@ -46,6 +46,24 @@ body {
 }
 
 /* Barre supérieure */
+/* Barre d'état de l'appli installée (iOS 26 et suivants) : iOS floute le haut de la page
+   sauf si un élément fixe, coloré, sur toute la largeur, touche le bord haut ; il reprend
+   alors sa couleur sous l'heure et la batterie. Cette bande déclare la couleur neige mais
+   ne peint rien (background-clip: text, sans texte) : la carte reste visible dessous. */
+.bord-statut {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background-color: var(--neige);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  pointer-events: none;
+}
+
 .barre {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));

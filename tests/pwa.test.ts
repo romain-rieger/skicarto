@@ -106,3 +106,26 @@ describe("icônes pour les navigateurs autres que Safari (Firefox, Chrome sur iP
     expect(fs.existsSync("public/icones/icone-32.png")).toBe(true);
   });
 });
+
+describe("barre d'état de l'appli installée (iOS 26 et suivants)", () => {
+  // iOS floute le haut de la page sauf si un élément fixe, opaque, sur toute la largeur,
+  // touche le bord haut : il en reprend alors la couleur sous l'heure et la batterie.
+  const css = fs.readFileSync("src/style.css", "utf8");
+  const regle = css.match(/\n\.bord-statut \{([^}]*)\}/)?.[1] ?? "";
+  it("place une bande fixe pleine largeur au bord haut de la page", () => {
+    expect(html).toContain('<div class="bord-statut" aria-hidden="true"></div>');
+    expect(regle).toMatch(/position:\s*fixed/);
+    expect(regle).toMatch(/top:\s*0/);
+    expect(regle).toMatch(/left:\s*0/);
+    expect(regle).toMatch(/right:\s*0/);
+  });
+  it("assez haute (plus de 10 px) et colorée pour qu'iOS lise sa couleur, sans flou CSS", () => {
+    expect(Number(regle.match(/height:\s*(\d+)px/)?.[1])).toBeGreaterThan(10);
+    expect(regle).toMatch(/background-color:\s*var\(--neige\)/);
+    expect(regle).not.toContain("backdrop-filter");
+  });
+  it("reste invisible dans la page et ne bloque pas les gestes sur la carte", () => {
+    expect(regle).toMatch(/background-clip:\s*text/);
+    expect(regle).toMatch(/pointer-events:\s*none/);
+  });
+});
