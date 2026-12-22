@@ -3,6 +3,16 @@
 Carte web des domaines skiables de France, du Valais et des Alpes vaudoises.
 Application web installable (PWA), sans serveur : site statique + données préparées à l'avance.
 
+**Carte en ligne : https://romain-rieger.github.io/skicarto/**
+
+## Aperçu
+
+![Carte des stations de France et de Suisse romande](docs/captures/carte.jpg)
+
+![Fiche de la station de Tignes - Val d'Isère : ouvertures, neige et forfaits](docs/captures/station.jpg)
+
+![Relief en 3D sur photographies aériennes](docs/captures/relief-3d.jpg)
+
 ## Commandes
 
 - `npm run dev` : lance la carte en local sur http://127.0.0.1:5173
