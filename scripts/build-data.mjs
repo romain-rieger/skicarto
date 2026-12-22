@@ -173,6 +173,14 @@ const stations = [...affectees.keys()].map((id) => {
   // Estimation du nombre de pistes par couleur : une piste = un nom distinct (OSM découpe une piste en tronçons).
   const noms = { verte: new Set(), bleue: new Set(), rouge: new Set(), noire: new Set() };
   for (const piste of affectees.get(id).pistes) if (piste.nom && piste.couleur in noms) noms[piste.couleur].add(piste.nom.toLowerCase().trim());
+  // Sans nom sur au moins la moitié de leur longueur, les pistes ne peuvent pas être comptées ainsi.
+  const longueur = (o) => {
+    const lignes = { LineString: [o.geometrie.coordinates], MultiLineString: o.geometrie.coordinates }[o.geometrie.type] ?? [];
+    return lignes.reduce((a, l) => a + l.slice(1).reduce((x, [lon, lat], i) => x + Math.hypot((lon - l[i][0]) * Math.cos((lat * Math.PI) / 180), lat - l[i][1]), 0), 0);
+  };
+  const balisees = affectees.get(id).pistes.filter((o) => o.couleur in noms);
+  const somme = (objets) => objets.reduce((a, o) => a + longueur(o), 0);
+  const pistesOsmFiables = somme(balisees) > 0 && somme(balisees.filter((o) => o.nom)) >= somme(balisees) / 2;
   return {
     type: "Feature",
     geometry: { type: "Point", coordinates: arrondi(centre) },
@@ -189,6 +197,7 @@ const stations = [...affectees.keys()].map((id) => {
       remontees: remonteesParFamille,
       nbRemontees: Object.values(remonteesParFamille).reduce((a, v) => a + v, 0),
       pistesOsm: Object.fromEntries(Object.entries(noms).map(([c, e]) => [c, e.size])),
+      pistesOsmFiables,
       prix: prix[slug] || null,
       officiel: officiel[slug] ?? null,
       relie: relie && similarite(relie, nom) < 0.8 ? { nom: relie, km: Math.round(kmRelie) } : null,

@@ -36,6 +36,16 @@ describe("comptagePistes : choix de la source du nombre de pistes", () => {
     expect(c).toMatchObject({ source: "osm", total: 88, km: 180.4 });
   });
 
+  it("n'annonce pas de total quand trop de pistes sont sans nom sur OpenStreetMap", () => {
+    expect(comptagePistes({ ...station(), pistesOsmFiables: false, kmTotal: 1 }, null)).toMatchObject({ source: "osm", total: null, km: 1, kmOsm: true });
+  });
+
+  it("préfère le total du bulletin à l'estimation, sauf s'il ne liste qu'une partie des pistes", () => {
+    const bulletin = (n: number) => ({ chiffres: null, bulletin: { pistesTotal: n, parNiveau: { vertes: { ouvertes: 5, total: n } } } }) as any;
+    expect(comptagePistes(station(), bulletin(80))).toMatchObject({ source: "bulletin", total: 80, parCouleur: { verte: 80, bleue: null } });
+    expect(comptagePistes(station(), bulletin(8))).toMatchObject({ source: "osm", total: 88 });
+  });
+
   it("garde le kilométrage du tableau si la station ne le déclare pas", () => {
     const officiel = { pistes_vertes: 1, pistes_bleues: 1, pistes_rouges: 1, pistes_noires: 1, pistes_total: 4, km_pistes: 42 };
     const direct = { chiffres: { vertes: 1, bleues: 2, rouges: 3, noires: 4, km: null }, bulletin: null };

@@ -68,11 +68,14 @@ describe("liens vers les sites des stations (donnees/liens-sites.csv)", () => {
   });
   it("n'envoie pas vers des domaines repris par d'autres sites", () => {
     const sites = stations.map((s: any) => s.site ?? "");
-    for (const d of ["labresse-brabant.com", "ermitage-resort.com", "alpedugrandserre.info"]) expect(sites.some((u: string) => u.includes(d)), d).toBe(false);
+    for (const d of ["labresse-brabant.com", "ermitage-resort.com", "alpedugrandserre.info", "poli.fr"]) expect(sites.some((u: string) => u.includes(d)), d).toBe(false);
   });
 });
 
 describe("direct.json", () => {
+  it("n'attribue pas à Xonrupt-Longemer les pistes de Gérardmer", () => {
+    expect(lire("public/data/direct.json").stations["xonrupt-longemer"].chiffres).toBeNull();
+  });
   it("associe les petits domaines du Vercors et du Jura à leur fiche SkiRadar", () => {
     const attendu: Record<string, string> = { "les-coulmes": "col-de-romeyere", "les-hautes-combes": "le-manon" };
     for (const [slug, fiche] of Object.entries(attendu))

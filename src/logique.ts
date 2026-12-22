@@ -48,39 +48,48 @@ export interface Direct {
 }
 
 export interface Comptage {
-  source: "station" | "tableau" | "osm" | "aucun";
+  source: "station" | "tableau" | "bulletin" | "osm" | "aucun";
   parCouleur: Record<Couleur, number | null>;
   ouvertes: Record<Couleur, number | null> | null;
   total: number | null;
   km: number | null;
+  kmOsm: boolean; // km mesurés sur OpenStreetMap, faute de chiffre annoncé
 }
 
 // Nombre de pistes par couleur, selon la méthode validée :
 // 1. chiffres déclarés par la station (SkiRadar), avec les pistes ouvertes du jour ;
 // 2. tableau annuel ; une ligne sans chiffres signale un domaine non balisé ;
-// 3. estimation OpenStreetMap (une piste = un nom distinct).
+// 3. total du bulletin du jour, sauf s'il ne liste visiblement qu'une partie des pistes ;
+// 4. estimation OpenStreetMap (une piste = un nom distinct), sans total si trop de pistes y sont sans nom.
 export function comptagePistes(
-  s: { officiel: Officiel | null; pistesOsm: Record<Couleur, number>; kmTotal: number },
+  s: { officiel: Officiel | null; pistesOsm: Record<Couleur, number>; pistesOsmFiables?: boolean; kmTotal: number },
   d: Direct | null | undefined
 ): Comptage {
   const c = d?.chiffres;
   const o = s.officiel;
   const somme = (r: Record<Couleur, number | null>) => COULEURS.reduce((a, k) => a + (r[k] ?? 0), 0);
+  const niv = d?.bulletin?.parNiveau;
+  const niveau = (cle: "ouvertes" | "total") =>
+    niv ? (Object.fromEntries(COULEURS.map((k) => [k, niv[CLES_SKIRADAR[k]]?.[cle] ?? null])) as Record<Couleur, number | null>) : null;
+  const kmOsm = s.kmTotal || null;
   if (c && COULEURS.some((k) => c[CLES_SKIRADAR[k]] != null)) {
     const parCouleur = Object.fromEntries(COULEURS.map((k) => [k, c[CLES_SKIRADAR[k]]])) as Record<Couleur, number | null>;
-    const niv = d?.bulletin?.parNiveau;
-    const ouvertes = niv
-      ? (Object.fromEntries(COULEURS.map((k) => [k, niv[CLES_SKIRADAR[k]]?.ouvertes ?? null])) as Record<Couleur, number | null>)
-      : null;
-    return { source: "station", parCouleur, ouvertes, total: somme(parCouleur), km: c.km ?? o?.km_pistes ?? null };
+    const km = c.km ?? o?.km_pistes ?? null;
+    return { source: "station", parCouleur, ouvertes: niveau("ouvertes"), total: somme(parCouleur), km: km ?? kmOsm, kmOsm: km == null };
   }
   if (o?.pistes_total) {
     const parCouleur = { verte: o.pistes_vertes, bleue: o.pistes_bleues, rouge: o.pistes_rouges, noire: o.pistes_noires };
-    return { source: "tableau", parCouleur, ouvertes: null, total: o.pistes_total, km: o.km_pistes };
+    return { source: "tableau", parCouleur, ouvertes: null, total: o.pistes_total, km: o.km_pistes ?? kmOsm, kmOsm: o.km_pistes == null };
   }
   const vide = { verte: null, bleue: null, rouge: null, noire: null };
-  if (o) return { source: "aucun", parCouleur: vide, ouvertes: null, total: null, km: null };
-  return { source: "osm", parCouleur: s.pistesOsm, ouvertes: null, total: somme(s.pistesOsm), km: s.kmTotal };
+  if (o) return { source: "aucun", parCouleur: vide, ouvertes: null, total: null, km: null, kmOsm: false };
+  const fiable = s.pistesOsmFiables !== false;
+  const estimation = fiable ? somme(s.pistesOsm) : 0;
+  const totalBulletin = d?.bulletin?.pistesTotal;
+  const km = c?.km ?? kmOsm;
+  if (totalBulletin && totalBulletin >= 0.6 * estimation)
+    return { source: "bulletin", parCouleur: niveau("total") ?? vide, ouvertes: niveau("ouvertes"), total: totalBulletin, km, kmOsm: c?.km == null };
+  return { source: "osm", parCouleur: estimation ? s.pistesOsm : vide, ouvertes: null, total: estimation || null, km, kmOsm: c?.km == null };
 }
 
 // Nombre de remontées : total et ouvertes du bulletin de la station s'il les donne,

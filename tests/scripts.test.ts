@@ -49,6 +49,13 @@ describe("entreeDirect : flux SkiRadar → direct.json", () => {
     expect(e.chiffres).toEqual({ vertes: 1, bleues: 2, rouges: 3, noires: 4, km: 220 });
     expect(e.bulletin).toBeNull();
   });
+  it("écarte les chiffres comptés par SkiRadar sur OpenStreetMap, qui englobent les domaines voisins", () => {
+    const osm = { source: "osm" };
+    const pistes = { vertes: 19, bleues: 7, rouges: 10, noires: 3, km: 28 };
+    expect(entreeDirect({ pistes, sourcesChiffres: { pistes: osm, kmPistes: osm } }).chiffres).toBeNull();
+    expect(entreeDirect({ pistes, sourcesChiffres: { pistes: { source: "anmsm" }, kmPistes: osm } }).chiffres).toEqual({ vertes: 19, bleues: 7, rouges: 10, noires: 3, km: null });
+    expect(entreeDirect({ pistes, sourcesChiffres: { pistes: osm, kmPistes: { source: "anmsm" } } }).chiffres).toEqual({ vertes: null, bleues: null, rouges: null, noires: null, km: 28 });
+  });
   it("reprend le bulletin du jour", () => {
     const e = entreeDirect({
       url: "u",

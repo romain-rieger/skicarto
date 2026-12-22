@@ -111,12 +111,35 @@ body {
   background: var(--ardoise);
 }
 
+/* Téléphone : barre resserrée pour que les cinq boutons tiennent, dès 320 px de large */
+@media (max-width: 440px) {
+  .barre {
+    left: 8px;
+    right: 8px;
+  }
+
+  .marque {
+    font-size: 1.1rem;
+    padding: 0.35rem 0.5rem 0.4rem;
+  }
+
+  .commandes {
+    gap: 4px;
+  }
+
+  .bouton-barre {
+    font-size: 0.875rem;
+    padding: 0.35rem 0.4rem;
+    min-width: 2.2rem;
+  }
+}
+
 /* Fiche station : panneau latéral sur grand écran, tiroir en bas sur téléphone */
 .fiche {
   position: fixed;
   z-index: 3;
   background: var(--neige);
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   left: 0;
   right: 0;
@@ -229,64 +252,91 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.total {
-  margin: 0 0 0.6rem;
+.entete-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.releve,
+.estime {
+  font-size: 0.85rem;
+  font-weight: 400;
   color: var(--granit);
 }
 
-.total .valeur {
-  font-size: 2.4rem;
-  line-height: 1;
+a.releve {
   color: var(--ardoise);
-  margin-right: 0.2rem;
+  white-space: nowrap;
+}
+
+/* Une ligne par décompte : libellé à gauche, ouvertes / total à droite. */
+.compte-ligne {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+}
+
+.compte-ligne .valeur {
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+
+.compte-ligne .sur {
+  font-family: var(--police-chiffres);
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: var(--granit);
+}
+
+.repartition + .compte-ligne,
+.jauge + .compte-ligne,
+.compte-ligne + .compte-ligne,
+.sans-bulletin + .compte-ligne {
+  margin-top: 0.8rem;
 }
 
 /* Répartition des pistes par couleur : l'élément signature de la fiche.
-   Chaque colonne porte son segment de bande et sa valeur, toujours alignés. */
+   Bande proportionnelle au nombre de pistes, puis une colonne de même largeur par couleur. */
+.bande {
+  display: flex;
+  gap: 2px;
+  margin: 0.35rem 0 0.5rem;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bande .segment {
+  height: 14px;
+  background: var(--c);
+}
+
 .repartition {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  gap: 2px;
-}
-
-.repartition li {
-  min-width: 3.4rem;
-  display: flex;
-  flex-direction: column;
-}
-
-.repartition .segment {
-  height: 18px;
-  background: var(--c);
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 
 /* Jauge par couleur : part ouverte dans la couleur de la piste, part fermée en teinte claire. */
-.repartition .segment.jauge-couleur {
+.bande .segment.jauge-couleur {
   background: color-mix(in srgb, var(--c) 22%, #ffffff);
 }
 
-.repartition .rempli {
+.bande .rempli {
   display: block;
   height: 100%;
   background: var(--c);
-}
-
-.repartition li:first-child .segment {
-  border-radius: 3px 0 0 3px;
-}
-
-.repartition li:last-child .segment {
-  border-radius: 0 3px 3px 0;
 }
 
 .repartition .chiffre {
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  margin-top: 0.45rem;
 }
 
 .repartition .pastille {
@@ -297,7 +347,7 @@ body {
 }
 
 .repartition .valeur {
-  font-size: 1.3rem;
+  font-size: 1.15rem;
   line-height: 1.1;
 }
 
@@ -326,20 +376,56 @@ body {
   font-size: 1.1rem;
 }
 
+/* Actions sous le nom : survol et site de la station */
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.actions:empty {
+  display: none;
+}
+
+.bouton-survol,
 .lien-site {
-  display: block;
-  margin-top: 1.2rem;
-  padding: 0.7rem 1rem;
+  flex: 1;
+  padding: 0.55rem 0.5rem;
+  font: 600 0.95rem var(--police);
   text-align: center;
-  font-weight: 600;
+  border: 1.5px solid var(--ardoise);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.bouton-survol {
+  color: var(--ardoise);
+  background: var(--blanc);
+}
+
+.lien-site {
   color: var(--blanc);
   background: var(--ardoise);
-  border-radius: 6px;
   text-decoration: none;
 }
 
 .lien-site:hover {
   background: #2c3b4b;
+}
+
+/* Rubriques repliées en bas de fiche */
+.fiche details {
+  border-top: 1px solid var(--givre);
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+}
+
+.fiche summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fiche details > :not(summary) {
+  margin-top: 0.6rem;
 }
 
 .note {
@@ -401,29 +487,6 @@ body {
   color: var(--ardoise);
 }
 
-/* Bulletin du jour */
-.direct .compteurs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.compteur p {
-  margin: 0;
-}
-
-.compteur .valeur {
-  font-size: 2rem;
-  line-height: 1;
-}
-
-.compteur .sur {
-  font-family: var(--police-chiffres);
-  font-weight: 600;
-  font-size: 1.15rem;
-  color: var(--granit);
-}
-
 .jauge {
   display: block;
   height: 6px;
@@ -439,45 +502,55 @@ body {
   background: var(--ardoise);
 }
 
-.compteur .libelle {
+.jauge.jauge-remontees {
+  background: #e7dcee;
+}
+
+.jauge.jauge-remontees span {
+  background: #7a3e9d;
+}
+
+/* Neige au sol */
+.hauteurs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.hauteurs p,
+.chute {
+  margin: 0;
+}
+
+.hauteurs .valeur {
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.hauteurs .libelle,
+.chute {
   font-size: 0.85rem;
   color: var(--granit);
 }
 
-.neige {
-  margin: 0.8rem 0 0;
-  line-height: 1.5;
+.chute {
+  margin-top: 0.4rem;
 }
 
-.neige strong {
-  font-family: var(--police-chiffres);
-  font-size: 1.1rem;
+.hauteurs ~ table {
+  margin-top: 0.7rem;
+}
+
+.sans-ouvertures {
+  margin: 0.8rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--granit);
 }
 
 .sans-bulletin {
   margin: 0;
   color: var(--granit);
-}
-
-.repartition .ouvertes {
-  color: var(--ardoise);
-}
-
-.bouton-survol {
-  display: block;
-  width: 100%;
-  margin-top: 1.2rem;
-  padding: 0.7rem 1rem;
-  font: 600 1rem var(--police);
-  color: var(--ardoise);
-  background: var(--blanc);
-  border: 1.5px solid var(--ardoise);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.bouton-survol + .lien-site {
-  margin-top: 0.6rem;
 }
 
 @media (max-width: 759px) {
@@ -486,7 +559,7 @@ body {
   }
 }
 
-/* Légende des gestes en 3D */
+/* Légende des gestes */
 .gestes {
   position: fixed;
   z-index: 2;
@@ -568,6 +641,10 @@ body {
   text-align: center;
 }
 
+.previsions thead th:first-child {
+  text-align: left;
+}
+
 .previsions thead th {
   font-weight: 600;
   color: var(--granit);
@@ -594,21 +671,6 @@ body {
 .previsions .temp td {
   font-size: 0.8rem;
   color: var(--granit);
-}
-
-/* Remontées : part des remontées ouvertes */
-.jauge-remontees {
-  height: 10px;
-  margin: 0 0 0.8rem;
-  background: #e7dcee;
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.jauge-remontees span {
-  display: block;
-  height: 100%;
-  background: #7a3e9d;
 }
 
 /* Panneau « Ma position » */

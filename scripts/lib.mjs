@@ -46,16 +46,22 @@ export function lireCsvTexte(texte) {
 // Station du flux SkiRadar → entrée de public/data/direct.json.
 export function entreeDirect(s) {
   const n = s?.neige;
+  // SkiRadar complète les fiches sans déclaration par un comptage OpenStreetMap autour du point de la station,
+  // qui englobe les domaines voisins (Xonrupt-Longemer : 39 pistes, dont celles de Gérardmer).
+  // Ces chiffres ne sont pas déclarés par la station : on les écarte.
+  const declare = (cle) => s?.sourcesChiffres?.[cle]?.source !== "osm";
+  const pistes = declare("pistes") ? s?.pistes : null;
+  const km = s?.pistes?.kmDomaineRelie ?? (declare("kmPistes") ? s?.pistes?.km : null) ?? null;
   return {
     fiche: s?.url ?? null,
     // Chiffres du domaine déclarés par la station (hors saison aussi).
-    chiffres: s?.pistes
+    chiffres: pistes || km != null
       ? {
-          vertes: s.pistes.vertes ?? null,
-          bleues: s.pistes.bleues ?? null,
-          rouges: s.pistes.rouges ?? null,
-          noires: s.pistes.noires ?? null,
-          km: s.pistes.kmDomaineRelie ?? s.pistes.km ?? null,
+          vertes: pistes?.vertes ?? null,
+          bleues: pistes?.bleues ?? null,
+          rouges: pistes?.rouges ?? null,
+          noires: pistes?.noires ?? null,
+          km,
         }
       : null,
     bulletin: n

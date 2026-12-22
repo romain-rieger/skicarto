@@ -49,6 +49,7 @@ for f in ski_areas runs lifts; do curl -s --compressed -o data-raw/$f.geojson ht
 
 ## Nombre de pistes affiché
 
-1. Chiffres déclarés par la station, via skiradar.fr
+1. Chiffres déclarés par la station, via skiradar.fr. Les chiffres que SkiRadar compte lui-même sur OpenStreetMap (`sourcesChiffres` = `osm`) sont écartés : ils englobent les domaines voisins
 2. À défaut, tableau annuel `donnees/chiffres-officiels-<saison>.csv`
-3. À défaut, estimation OpenStreetMap (une piste = un nom distinct)
+3. À défaut, total du bulletin du jour, sauf s'il est inférieur à 60 % de l'estimation OpenStreetMap (bulletin partiel)
+4. À défaut, estimation OpenStreetMap (une piste = un nom distinct), ou « nombre inconnu » si plus de la moitié de la longueur des pistes est sans nom

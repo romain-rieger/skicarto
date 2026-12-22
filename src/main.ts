@@ -13,6 +13,7 @@ import "./style.css";
 import { ATTRIBUTION_SWISSTOPO, installerFondMixte } from "./fond";
 import { TEXTES, ages, langueInitiale, memoriserLangue, type Langue } from "./i18n";
 import {
+  COULEURS,
   celluleNeige,
   comptagePistes,
   comptageRemontees,
@@ -26,6 +27,8 @@ import {
   prixAffiches,
   rechercherStations,
   stationsVisibles,
+  type Bulletin,
+  type Comptage,
   type Couleur,
   type Direct,
   type Officiel,
@@ -46,6 +49,7 @@ interface Station {
   nbRemontees: number;
   prix: Prix | null;
   pistesOsm: Record<Couleur, number>;
+  pistesOsmFiables: boolean; // assez de pistes nommées pour les compter
   officiel: Officiel | null;
   vue: { centre: [number, number]; cap: number } | null;
   bbox: [number, number, number, number]; // cadre du domaine : ouest, sud, est, nord
@@ -431,16 +435,16 @@ async function chargerPrevisions(s: Station) {
   if (stationOuverte === s) rendreFiche(s);
 }
 
-function rendrePrevisions(s: Station): string {
-  if (!s.vue) return "";
+// Tableau des prévisions, et la note qui l'explique (rangée dans « Sources et méthode »).
+function rendrePrevisions(s: Station): { tableau: string; note: string } {
+  if (!s.vue) return { tableau: "", note: "" };
   const t = TEXTES[langue];
   const cache = previsions.get(s.slug);
   // Les prévisions sont relues au-delà d'une heure.
   if (!cache || Date.now() - cache.lu > 3600_000) void chargerPrevisions(s);
-  const entete = `<section class="previsions" aria-labelledby="t-prev"><h3 id="t-prev">${t.previsions}</h3>`;
-  if (!cache) return `${entete}<p class="sans-bulletin">${t.chargementPrevisions}</p></section>`;
+  if (!cache) return { tableau: `<p class="sans-bulletin">${t.chargementPrevisions}</p>`, note: "" };
   const p = cache.donnees;
-  if (!p) return `${entete}<p class="sans-bulletin">${t.previsionsIndisponibles}</p></section>`;
+  if (!p) return { tableau: `<p class="sans-bulletin">${t.previsionsIndisponibles}</p>`, note: "" };
 
   const locale = langue === "fr" ? "fr-FR" : "en-GB";
   const jour = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -448,97 +452,62 @@ function rendrePrevisions(s: Station): string {
     const c = celluleNeige(v);
     return c.fort ? `<span class="fort">${c.texte}</span>` : c.texte;
   };
-  const deg = degres;
   const colonnes = (f: (i: number) => string) => p.jours.map((_, i) => `<td>${f(i)}</td>`).join("");
-  return `${entete}
-    <table>
-      <thead><tr><td></td>${p.jours
+  return {
+    tableau: `<table>
+      <thead><tr><th scope="col">${t.previsions}</th>${p.jours
         .map((d, i) => `<th scope="col">${i === 0 ? t.aujourdhuiCourt : jour.format(new Date(d + "T00:00:00Z"))}</th>`)
         .join("")}</tr></thead>
       <tbody>
         <tr><th scope="row">${t.neigeHaut}</th>${colonnes((i) => cm(p.neigeHaut[i]))}</tr>
         <tr><th scope="row">${t.neigeBas}</th>${colonnes((i) => cm(p.neigeBas[i]))}</tr>
-        <tr class="temp"><th scope="row">${t.tempHaut}</th>${colonnes((i) => `${deg(p.tMin[i])}/${deg(p.tMax[i])}°`)}</tr>
+        <tr class="temp"><th scope="row">${t.tempHaut}</th>${colonnes((i) => `${degres(p.tMin[i])}/${degres(p.tMax[i])}°`)}</tr>
       </tbody>
-    </table>
-    <p class="note">${t.notePrevisions(nf().format(s.altMax ?? 2500), nf().format(s.altMin ?? 1500))}
-      <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).</p>
-  </section>`;
+    </table>`,
+    note: `${t.notePrevisions(nf().format(s.altMax ?? 2500), nf().format(s.altMin ?? 1500))}
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).`,
+  };
 }
+
+// Date du bulletin, et si elle est du jour (heure de Paris).
+function dateReleve(b: Bulletin): { texte: string; duJour: boolean } {
+  const t = TEXTES[langue];
+  const releve = new Date(b.releveLe);
+  const fr = langue === "fr" ? "fr-FR" : "en-GB";
+  const jour = (x: Date) => x.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
+  const duJour = jour(releve) === jour(new Date());
+  return {
+    duJour,
+    texte: duJour
+      ? `${t.releveAujourdhui} ${releve.toLocaleTimeString(fr, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`
+      : `${t.releveLe} ${releve.toLocaleDateString(fr, { day: "numeric", month: "long", timeZone: "Europe/Paris" })}`,
+  };
+}
+
+// Fiche station, dans l'ordre des questions d'un skieur : ouvertures, neige, prix, puis détails repliés.
+let ficheRendue: string | null = null;
 
 function rendreFiche(s: Station) {
   const t = TEXTES[langue];
-  const couleurs = ["verte", "bleue", "rouge", "noire"] as const;
-  const cp = comptagePistes(s, direct?.[s.slug]);
-  const cr = comptageRemontees(s, direct?.[s.slug]);
-  const parCouleur = cp.parCouleur;
+  // Un nouveau rendu de la même station garde ouvertes les rubriques dépliées.
+  const deplies = new Set(
+    ficheRendue === s.slug ? [...ficheContenu.querySelectorAll<HTMLDetailsElement>("details[open]")].map((d) => d.id) : []
+  );
+  ficheRendue = s.slug;
+  const rubrique = (id: string, titre: string, contenu: string) =>
+    contenu ? `<details id="${id}"${deplies.has(id) ? " open" : ""}><summary>${titre}</summary>${contenu}</details>` : "";
 
-  // Segment de la bande : jauge de la couleur (part ouverte foncée, reste clair) quand le bulletin donne les ouvertures.
-  const segment = (c: Couleur) => {
-    const part = partOuverte(cp.ouvertes?.[c] ?? null, parCouleur[c]);
-    return part == null
-      ? `<span class="segment" style="--c:${COULEURS_PISTES[c]}"></span>`
-      : `<span class="segment jauge-couleur" style="--c:${COULEURS_PISTES[c]}"><span class="rempli" style="width:${part}%"></span></span>`;
-  };
+  const d = direct?.[s.slug];
+  const b = d?.bulletin ?? null;
+  const cp = comptagePistes(s, d);
+  const cr = comptageRemontees(s, d);
+  const prev = rendrePrevisions(s);
+  const prix = rendrePrix(s);
 
-  // Une colonne par couleur : le segment de la bande et, juste dessous, sa valeur.
-  // Largeur proportionnelle au nombre de pistes, avec un minimum lisible.
-  const repartition = couleurs
-    .filter((c) => (parCouleur[c] ?? 0) > 0)
-    .map(
-      (c) => `<li style="flex:${parCouleur[c]}">
-        ${segment(c)}
-        <span class="chiffre"><span class="pastille" style="background:${COULEURS_PISTES[c]}"></span><span class="valeur">${nf().format(parCouleur[c]!)}</span></span>
-        <span class="libelle">${t.couleurs[c]}</span>
-        ${cp.ouvertes?.[c] != null ? `<span class="libelle ouvertes">${cp.ouvertes[c]} ${cp.ouvertes[c]! > 1 ? t.ouvertesPl : t.ouverteSg}</span>` : ""}</li>`
-    )
-    .join("");
+  const denivele = s.altMin != null && s.altMax != null ? `<span>${nf().format(s.altMin)} – ${nf().format(s.altMax)} m</span>` : "";
+  const km = cp.km ? `<span>${nf().format(cp.km)} ${t.kmDePistes}</span>` : "";
 
-  const ouvertesJour = pistesOuvertes(cp.ouvertes, direct?.[s.slug]?.bulletin?.pistesOuvertes ?? null);
-  const km =
-    (cp.km != null ? ` · ${nf().format(cp.km)} km` : "") +
-    (ouvertesJour != null && cp.source !== "aucun" ? ` · ${ouvertesJour} ${ouvertesJour > 1 ? t.ouvertesPl : t.ouverteSg}` : "");
-  const totalPistes =
-    cp.source === "aucun"
-      ? `<p class="sans-bulletin">${t.nonBalise}</p>`
-      : `<p class="total">${cp.source === "osm" ? "≈ " : ""}<span class="valeur">${cp.total}</span> ${
-          cp.source === "osm" ? t.pistesEstimees : t.pistesBalisees
-        }${km}</p>`;
-  const notePistes = { station: t.noteStation, tableau: t.noteOfficiel, osm: t.noteEstimation, aucun: "" }[cp.source];
-
-  const euros = (v: number | null) => formaterPrix(v, langue, s.pays === "CH" ? "CHF" : "EUR");
-  const p = s.prix;
-  const forfait = direct?.[s.slug]?.forfait ?? null;
-  const pa = prixAffiches(p, forfait);
-  const casePrix = (libelle: string, v: number | null, principal = false) =>
-    v == null ? "" : `<div${principal ? ' class="principal"' : ""}><dt>${libelle}</dt><dd>${euros(v)}</dd></div>`;
-  const prix = pa
-    ? `<section aria-labelledby="t-prix">
-      <h3 id="t-prix">${t.forfaitAdulte}</h3>
-      <dl class="prix">
-        ${casePrix(t.demiJournee, pa.demiJournee)}
-        ${casePrix(t.journee, pa.journee, true)}
-        ${casePrix(t.sixJours, pa.sixJours)}
-        ${casePrix(t.saison, pa.saison)}
-      </dl>
-      ${p ? `<p class="prix-autres">${[
-        p.enfant_journee != null ? `${t.enfant} (${echapper(ages(p.enfant_ages ?? "", langue))}) : ${euros(p.enfant_journee)}` : "",
-        p.senior_journee != null ? `${t.senior} (${echapper(ages(p.senior_ages ?? "", langue))}) : ${euros(p.senior_journee)}` : "",
-        p.gratuit ? `${t.gratuitPour} ${echapper(ages(p.gratuit, langue))}` : "",
-      ]
-        .filter(Boolean)
-        .join("<br>")}</p>` : pa.enfant != null ? `<p class="prix-autres">${t.enfant} : ${euros(pa.enfant)}</p>` : ""}
-      ${
-        // Remarque du tableau annuel (tarif dynamique, conditions), saisie en français.
-        p?.remarque && langue === "fr" ? `<p class="note">${echapper(p.remarque)}</p>` : ""
-      }
-      <p class="note">${p ? t.notePrix : echapper(t.notePrixSkiradar(forfait?.nom ?? null, forfait?.origine ?? null, forfait?.saisonForfait ?? null))}${
-        lienSur(p ? p.source : forfait?.source) ? ` <a href="${encodeURI(lienSur(p ? p.source : forfait?.source)!)}" target="_blank" rel="noopener">${t.voirTarifs}</a>` : ""
-      }</p>
-    </section>`
-    : "";
-
-  const remontees = ORDRE_FAMILLES.filter((f) => s.remontees[f])
+  const types = ORDRE_FAMILLES.filter((f) => s.remontees[f])
     .map((f) => {
       const n = s.remontees[f];
       const [sing, plur] = t.familles[f];
@@ -546,97 +515,160 @@ function rendreFiche(s: Station) {
     })
     .join("");
 
-  const altitude =
-    s.altMin != null && s.altMax != null
-      ? `<p class="altitude"><span>${nf().format(s.altMin)}</span> – <span>${nf().format(s.altMax)}</span> m</p>`
-      : "";
+  const sourceBulletin = s.pays === "CH" ? "liftradar.eu" : "skiradar.fr";
+  const notePistes = {
+    station: t.noteStation,
+    tableau: t.noteOfficiel,
+    bulletin: t.noteBulletin(sourceBulletin),
+    osm: cp.total ? t.noteEstimation : t.noteSansNombre,
+    aucun: "",
+  }[cp.source];
+  const notes = [
+    b ? `${t.source} ${lienBulletin(s, b)}, ${dateReleve(b).texte}.` : "",
+    notePistes,
+    cp.km && cp.kmOsm ? t.noteDonnees : "",
+    cr.source === "station" ? t.noteRemonteesStation(s.nbRemontees, s.pays === "CH" ? "liftradar.eu" : "skiradar.fr") : t.noteRemonteesOsm,
+    prev.note,
+    prix.note,
+  ].filter(Boolean);
 
   ficheContenu.innerHTML = `
     <h2 class="nom">${echapper(s.nom)}</h2>
-    ${altitude}
-    ${s.relie ? `<p class="relie">${echapper(t.relieA(s.relie.nom, direct?.[s.slug]?.chiffres?.km ? 0 : s.relie.km))}</p>` : ""}
-    ${rendreDirect(s)}
-    ${rendrePrevisions(s)}
-    <section aria-labelledby="t-pistes">
-      <h3 id="t-pistes">${t.pistes}</h3>
-      ${totalPistes}
-      ${repartition ? `<ul class="repartition">${repartition}</ul>` : ""}
-      ${notePistes ? `<p class="note">${notePistes}</p>` : ""}
-    </section>
-    ${prix}
-    <section aria-labelledby="t-remontees">
-      <h3 id="t-remontees">${t.remontees}</h3>
-      <p class="total"><span class="valeur">${cr.total}</span> ${cr.total > 1 ? t.remonteesMot[1] : t.remonteesMot[0]}${
-        cr.ouvertes != null ? ` · ${cr.ouvertes} ${cr.ouvertes > 1 ? t.ouvertesPl : t.ouverteSg}` : ""
-      }</p>
-      ${
-        cr.ouvertes != null
-          ? `<div class="jauge-remontees" role="img" aria-label="${cr.ouvertes}/${cr.total}"><span style="width:${Math.min(100, (100 * cr.ouvertes) / cr.total)}%"></span></div>`
-          : ""
-      }
-      <ul class="remontees">${remontees}</ul>
-      <p class="note">${cr.source === "station" ? t.noteRemonteesStation(s.nbRemontees, s.pays === "CH" ? "liftradar.eu" : "skiradar.fr") : t.noteRemonteesOsm}</p>
-    </section>
-    ${
-      s.vue
-        ? `<button type="button" class="bouton-survol" data-survol="${s.slug}">${survol !== null ? t.arreterSurvol : t.survoler}</button>`
-        : ""
-    }
-    ${lienSur(s.site) ? `<a class="lien-site" href="${encodeURI(lienSur(s.site)!)}" target="_blank" rel="noopener">${t.site}</a>` : ""}`;
+    <p class="altitude">${[denivele, km].filter(Boolean).join(" · ")}</p>
+    ${s.relie ? `<p class="relie">${echapper(t.relieA(s.relie.nom, d?.chiffres?.km ? 0 : s.relie.km))}</p>` : ""}
+    <div class="actions">
+      ${s.vue ? `<button type="button" class="bouton-survol" data-survol="${s.slug}">${survol !== null ? t.arreterSurvol : t.survolCourt}</button>` : ""}
+      ${lienSur(s.site) ? `<a class="lien-site" href="${encodeURI(lienSur(s.site)!)}" target="_blank" rel="noopener">${t.site}</a>` : ""}
+    </div>
+    ${rendreOuvertures(cp, cr, b)}
+    ${rendreNeige(b, prev.tableau)}
+    ${prix.section}
+    ${rubrique("d-remontees", t.typesRemontees, types ? `<ul class="remontees">${types}</ul>` : "")}
+    ${rubrique("d-sources", t.sourcesMethode, notes.map((n) => `<p class="note">${n}</p>`).join(""))}`;
 }
 
-function rendreDirect(s: Station): string {
+function lienBulletin(s: Station, b: Bulletin): string {
+  // Suisse : LiftRadar (CC BY 4.0), qui reprend infosnow.ch et les stations de mesure du SLF.
+  return b.source === "liftradar"
+    ? `<a href="https://liftradar.eu/" target="_blank" rel="noopener">liftradar.eu</a> (<a href="https://infosnow.ch/" target="_blank" rel="noopener">infosnow.ch</a>, SLF), CC BY 4.0`
+    : `<a href="${encodeURI(lienSur(direct?.[s.slug]?.fiche) ?? "https://skiradar.fr")}" target="_blank" rel="noopener">skiradar.fr</a>`;
+}
+
+// Pistes (total, puis par couleur) et remontées : ouvertes sur total avec un bulletin, total seul sinon.
+function rendreOuvertures(cp: Comptage, cr: ReturnType<typeof comptageRemontees>, b: Bulletin | null): string {
   const t = TEXTES[langue];
-  const d = direct?.[s.slug];
-  const b = d?.bulletin;
-  if (!b) {
-    return `<section class="direct" aria-labelledby="t-direct"><h3 id="t-direct">${t.aujourdhui}</h3>
-      <p class="sans-bulletin">${direct ? t.pasDeBulletin : t.bulletinIndisponible}</p></section>`;
-  }
-  const releve = new Date(b.releveLe);
-  const fr = langue === "fr" ? "fr-FR" : "en-GB";
-  const jour = (x: Date) => x.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
-  const quand =
-    jour(releve) === jour(new Date())
-      ? `${t.releveAujourdhui} ${releve.toLocaleTimeString(fr, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`
-      : `${t.releveLe} ${releve.toLocaleDateString(fr, { day: "numeric", month: "long", timeZone: "Europe/Paris" })}`;
+  const pistes = pistesOuvertes(cp.ouvertes, b?.pistesOuvertes ?? null);
+  const avecOuvertures = pistes != null || cr.ouvertes != null;
+  const releve = b && avecOuvertures ? dateReleve(b) : null;
+  const titre = !releve ? t.pistesEtRemontees : releve.duJour ? t.ouverturesJour : t.ouverturesDernieres;
 
-  // Même total que la section « Pistes » : le bulletin du jour ne liste pas toujours toutes les pistes.
-  const cp = comptagePistes(s, direct?.[s.slug]);
-  const totalDomaine = cp.source === "station" ? cp.total : null;
+  const ligne = (libelle: string, ouvertes: number | null, total: number, estime = false) =>
+    `<p class="compte-ligne"><span>${libelle}${estime ? ` <span class="estime">(${t.estimation})</span>` : ""}</span><span>${
+      ouvertes == null
+        ? `<span class="valeur">${estime ? "≈ " : ""}${nf().format(total)}</span>`
+        : `<span class="valeur">${ouvertes}</span><span class="sur"> / ${estime ? "≈ " : ""}${nf().format(total)}</span>`
+    }</span></p>`;
+  const jauge = (ouvertes: number | null, total: number, classe = "") => {
+    const part = partOuverte(ouvertes, total);
+    return part == null ? "" : `<span class="jauge ${classe}"><span style="width:${part}%"></span></span>`;
+  };
 
-  const compteur = (ouvert: number | null, total: number | null, libelle: string) =>
-    ouvert == null || total == null
-      ? ""
-      : `<div class="compteur">
-          <p><span class="valeur">${ouvert}</span><span class="sur">/${total}</span></p>
-          <span class="jauge"><span style="width:${Math.round((100 * ouvert) / Math.max(total, 1))}%"></span></span>
-          <p class="libelle">${libelle}</p>
-        </div>`;
+  // Bande par couleur, proportionnelle au nombre de pistes ; part ouverte foncée, reste clair.
+  const couleurs = COULEURS.filter((c) => (cp.parCouleur[c] ?? 0) > 0);
+  const bande = couleurs
+    .map((c) => {
+      const part = partOuverte(cp.ouvertes?.[c] ?? null, cp.parCouleur[c]);
+      return part == null
+        ? `<span class="segment" style="flex:${cp.parCouleur[c]};--c:${COULEURS_PISTES[c]}"></span>`
+        : `<span class="segment jauge-couleur" style="flex:${cp.parCouleur[c]};--c:${COULEURS_PISTES[c]}"><span class="rempli" style="width:${part}%"></span></span>`;
+    })
+    .join("");
+  // Colonnes de largeur égale : les valeurs restent lisibles même pour une seule piste noire.
+  const valeurs = couleurs
+    .map(
+      (c) => `<li><span class="chiffre"><span class="pastille" style="background:${COULEURS_PISTES[c]}"></span><span class="valeur">${
+        cp.ouvertes?.[c] != null ? `${cp.ouvertes[c]}/` : ""
+      }${nf().format(cp.parCouleur[c]!)}</span></span><span class="libelle">${t.couleurs[c]}</span></li>`
+    )
+    .join("");
 
-  const neige =
-    b.neigeBasCm != null || b.neigeHautCm != null
-      ? `<p class="neige">${t.neige} : <strong>${b.neigeBasCm ?? "–"} cm</strong> ${t.enBas}, <strong>${b.neigeHautCm ?? "–"} cm</strong> ${t.enHaut}${
-          b.derniereChute
-            ? `<br>${t.derniereChute} ${new Date(b.derniereChute).toLocaleDateString(fr, { day: "numeric", month: "long" })}`
-            : ""
-        }</p>`
-      : "";
+  const blocPistes =
+    cp.source === "aucun"
+      ? `<p class="sans-bulletin">${t.nonBalise}</p>`
+      : cp.total == null
+        ? `<p class="compte-ligne"><span>${t.pistes}</span><span class="estime">${t.pistesInconnues}</span></p>`
+        : `${ligne(t.pistes, pistes, cp.total, cp.source === "osm")}
+      ${couleurs.length ? `<div class="bande" aria-hidden="true">${bande}</div><ul class="repartition">${valeurs}</ul>` : jauge(pistes, cp.total)}`;
 
-  return `<section class="direct" aria-labelledby="t-direct">
-    <h3 id="t-direct">${t.aujourdhui}</h3>
-    <div class="compteurs">
-      ${compteur(b.remonteesOuvertes, b.remonteesTotal, t.remonteesOuvertes)}
-      ${compteur(b.pistesOuvertes, totalDomaine ?? b.pistesTotal, t.pistesOuvertes)}
-    </div>
-    ${neige}
-    <p class="note">${quand} · ${t.source} ${
-      // Suisse : LiftRadar (CC BY 4.0), qui reprend infosnow.ch et les stations de mesure du SLF.
-      b.source === "liftradar"
-        ? `<a href="https://liftradar.eu/" target="_blank" rel="noopener">liftradar.eu</a> (<a href="https://infosnow.ch/" target="_blank" rel="noopener">infosnow.ch</a>, SLF), CC BY 4.0`
-        : `<a href="${encodeURI(lienSur(d?.fiche) ?? "https://skiradar.fr")}" target="_blank" rel="noopener">skiradar.fr</a>`
-    }</p>
+  return `<section aria-labelledby="t-ouvertures">
+    <div class="entete-section"><h3 id="t-ouvertures">${titre}</h3>${releve ? `<span class="releve">${releve.texte}</span>` : ""}</div>
+    ${blocPistes}
+    ${cr.total ? ligne(t.remonteesCourt, cr.ouvertes, cr.total) + jauge(cr.ouvertes, cr.total, "jauge-remontees") : ""}
+    ${avecOuvertures ? "" : `<p class="sans-ouvertures">${direct ? t.pasDeBulletin : t.bulletinIndisponible}</p>`}
   </section>`;
+}
+
+// Neige au sol (bulletin) et prévisions.
+function rendreNeige(b: Bulletin | null, tableau: string): string {
+  const t = TEXTES[langue];
+  const auSol = b && (b.neigeBasCm != null || b.neigeHautCm != null);
+  if (!auSol && !tableau) return "";
+  const hauteur = (v: number | null, libelle: string) =>
+    v == null ? "" : `<div><p class="valeur">${v} cm</p><p class="libelle">${libelle}</p></div>`;
+  const chute = b?.derniereChute
+    ? `<p class="chute">${t.derniereChute} ${new Date(b.derniereChute).toLocaleDateString(langue === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long" })}</p>`
+    : "";
+  // Hauteurs relevées sans ouvertures (nivomètre Météo-France) : la date n'est pas affichée plus haut.
+  const sansOuvertures = b && b.pistesOuvertes == null && b.remonteesOuvertes == null;
+  return `<section class="neige previsions" aria-labelledby="t-neige">
+    <div class="entete-section"><h3 id="t-neige">${t.neige}</h3>${auSol && sansOuvertures ? `<span class="releve">${dateReleve(b).texte}</span>` : ""}</div>
+    ${auSol ? `<div class="hauteurs">${hauteur(b.neigeHautCm, t.enHaut)}${hauteur(b.neigeBasCm, t.enBas)}</div>${chute}` : ""}
+    ${tableau}
+  </section>`;
+}
+
+function rendrePrix(s: Station): { section: string; note: string } {
+  const t = TEXTES[langue];
+  const euros = (v: number | null) => formaterPrix(v, langue, s.pays === "CH" ? "CHF" : "EUR");
+  const p = s.prix;
+  const forfait = direct?.[s.slug]?.forfait ?? null;
+  const pa = prixAffiches(p, forfait);
+  if (!pa) return { section: "", note: "" };
+  const casePrix = (libelle: string, v: number | null, principal = false) =>
+    v == null ? "" : `<div${principal ? ' class="principal"' : ""}><dt>${libelle}</dt><dd>${euros(v)}</dd></div>`;
+  const lien = lienSur(p ? p.source : forfait?.source);
+  // Une saison passée ou inconnue reste signalée à côté du titre ; celle du tableau annuel est la saison en cours.
+  const saison = p ? "" : forfait?.saisonForfait ?? t.saisonInconnue;
+  const autres = p
+    ? [
+        p.enfant_journee != null ? `${t.enfant} (${echapper(ages(p.enfant_ages ?? "", langue))}) : ${euros(p.enfant_journee)}` : "",
+        p.senior_journee != null ? `${t.senior} (${echapper(ages(p.senior_ages ?? "", langue))}) : ${euros(p.senior_journee)}` : "",
+        p.gratuit ? `${t.gratuitPour} ${echapper(ages(p.gratuit, langue))}` : "",
+      ]
+        .filter(Boolean)
+        .join("<br>")
+    : pa.enfant != null
+      ? `${t.enfant} : ${euros(pa.enfant)}`
+      : "";
+  return {
+    section: `<section aria-labelledby="t-prix">
+      <div class="entete-section"><h3 id="t-prix">${t.forfaitAdulte}${saison ? ` <span class="estime">${echapper(saison)}</span>` : ""}</h3>${
+        lien ? `<a class="releve" href="${encodeURI(lien)}" target="_blank" rel="noopener">${t.voirTarifs}</a>` : ""
+      }</div>
+      <dl class="prix">
+        ${casePrix(t.demiJournee, pa.demiJournee)}
+        ${casePrix(t.journee, pa.journee, true)}
+        ${casePrix(t.sixJours, pa.sixJours)}
+        ${casePrix(t.saison, pa.saison)}
+      </dl>
+      ${autres ? `<p class="prix-autres">${autres}</p>` : ""}
+      ${
+        // Remarque du tableau annuel (tarif dynamique, conditions), saisie en français.
+        p?.remarque && langue === "fr" ? `<p class="note">${echapper(p.remarque)}</p>` : ""
+      }
+    </section>`,
+    note: p ? t.notePrix : echapper(t.notePrixSkiradar(forfait?.nom ?? null, forfait?.origine ?? null, forfait?.saisonForfait ?? null)),
+  };
 }
 
 // Marge de la carte occupée par la fiche (à gauche sur ordinateur, en bas sur téléphone).
@@ -714,7 +746,7 @@ function definir3D(actif: boolean) {
   if (stationOuverte) rendreFiche(stationOuverte);
 }
 
-// Légende des gestes : à la souris ou au doigt selon l'appareil. Fermée une fois, elle ne revient pas.
+// Légende des gestes : à la souris ou au doigt selon l'appareil. Ouverte par le bouton « ? » ou au passage en 3D.
 const auDoigt = window.matchMedia("(pointer: coarse)").matches;
 const gestes = document.getElementById("gestes")!;
 
@@ -731,7 +763,6 @@ function rendreGestes() {
 
 function afficherGestes(visible: boolean) {
   gestes.hidden = !visible;
-  boutonGestes.hidden = !visible;
   boutonGestes.setAttribute("aria-expanded", String(visible));
 }
 const boutonGestes = document.getElementById("bouton-gestes")!;
@@ -865,12 +896,10 @@ document.getElementById("langue")!.addEventListener("click", () => {
 });
 document.getElementById("fermer")!.addEventListener("click", fermerFiche);
 document.getElementById("fermer-gestes")!.addEventListener("click", () => {
-  gestes.hidden = true;
-  boutonGestes.setAttribute("aria-expanded", "false");
+  afficherGestes(false);
 });
 boutonGestes.addEventListener("click", () => {
-  gestes.hidden = !gestes.hidden;
-  boutonGestes.setAttribute("aria-expanded", String(!gestes.hidden));
+  afficherGestes(!!gestes.hidden);
 });
 document.getElementById("bouton-3d")!.addEventListener("click", () => definir3D(!mode3D));
 document.getElementById("bouton-photo")!.addEventListener("click", () => definirFond(!fondPhoto));
@@ -1024,7 +1053,7 @@ geoloc.on("trackuserlocationstart", () => {
   panneauFerme = false;
   erreurPosition = false;
   panneauPosition.hidden = false;
-  gestes.hidden = true;
+  afficherGestes(false);
   rendrePosition();
 });
 geoloc.on("geolocate", (e) => {
