@@ -163,6 +163,7 @@ praboure;Prabouré;praboure;Prabouré;0;1;automatique
 mont-saxonnex;Mont Saxonnex;mont-saxonnex;Mont-Saxonnex;0;1;automatique
 meaudre;Méaudre;autrans-meaudre-en-vercors;Autrans-Méaudre en Vercors;0;0.33;automatique
 la-feclaz;La Féclaz;la-feclaz;La Féclaz;0;1;automatique
+les-hautes-combes;Les Hautes Combes;le-manon;Le Manon;;;correction
 la-quillane;La Quillane;la-quillane;La Quillane;0;1;automatique
 stade-des-neiges-du-barioz;Stade des Neiges du Barioz;barioz;Barioz;0.1;0.33;automatique
 la-planche-des-belles-filles;La Planche-des-Belles-Filles;planche-des-belles-filles;Planche des Belles Filles;0;1;automatique
@@ -172,6 +173,7 @@ camurac;Camurac;camurac;Camurac;0;1;automatique
 col-de-turini-camp-d-argent;Col de Turini/​Camp d'Argent;turini-camp-d-argent;Turini-Camp d'argent;0;0.75;automatique
 mouthe;Mouthe;mouthe;Mouthe;0;1;automatique
 ventron;Ventron;frere-joseph;Frère-Joseph;0;0;automatique
+les-coulmes;Les Coulmes;col-de-romeyere;Col de Romeyère;;;correction
 bessans;Bessans;bessans;Bessans;0.2;1;automatique
 la-combe-saint-pierre;La Combe Saint-Pierre;la-combe-saint-pierre;La Combe Saint-Pierre;0.1;1;automatique
 saint-pierre-de-chartreuse;Saint-Pierre-de-Chartreuse;la-stass;La Stass';0;0;automatique
@@ -202,7 +204,6 @@ payolle;Payolle;payolle;Payolle;0.2;1;automatique
 ;;champagny-en-vanoise;Champagny-en-Vanoise;;;fiche sans station
 ;;chantemerle;Chantemerle;;;fiche sans station
 ;;col-de-jau;Col de Jau;;;fiche sans station
-;;col-de-romeyere;Col de Romeyère;;;fiche sans station
 ;;combelouviere;Combelouvière;;;fiche sans station
 ;;combloux;Combloux;;;fiche sans station
 ;;cordon;Cordon;;;fiche sans station
@@ -244,7 +245,6 @@ payolle;Payolle;payolle;Payolle;0.2;1;automatique
 ;;le-fornet;Le Fornet;;;fiche sans station
 ;;le-freney-d-oisans;Le Freney-d'Oisans;;;fiche sans station
 ;;le-larmont;Le Larmont;;;fiche sans station
-;;le-manon;Le Manon;;;fiche sans station
 ;;le-mont-dore;Le Mont-Dore;;;fiche sans station
 ;;le-monetier-les-bains;Le Monêtier-les-Bains;;;fiche sans station
 ;;le-planolet;Le Planolet;;;fiche sans station

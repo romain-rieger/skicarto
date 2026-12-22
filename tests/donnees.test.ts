@@ -55,6 +55,11 @@ describe("domaines/<slug>.json : pistes et remontées de chaque station", () => 
 });
 
 describe("direct.json", () => {
+  it("associe les petits domaines du Vercors et du Jura à leur fiche SkiRadar", () => {
+    const attendu: Record<string, string> = { "les-coulmes": "col-de-romeyere", "les-hautes-combes": "le-manon" };
+    for (const [slug, fiche] of Object.entries(attendu))
+      expect(stations.find((s: any) => s.slug === slug)?.skiradar, slug).toBe(fiche);
+  });
   it("a une entrée pour chaque station associée à une fiche SkiRadar", () => {
     const direct = lire("public/data/direct.json");
     for (const p of stations.filter((s: any) => s.skiradar)) expect(direct.stations, p.slug).toHaveProperty(p.slug);

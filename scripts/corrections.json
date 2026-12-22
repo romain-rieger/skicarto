@@ -49,6 +49,16 @@
     "fc37a3084eeca48d1ce164dc7a5862723aaf2013": {
       "slug": "saas-fee",
       "nom": "Saas-Fee"
+    },
+    "70b70c0b911476229ec0f48383724a0f7b24a246": {
+      "slug": "les-coulmes",
+      "skiradar": "col-de-romeyere",
+      "remarque": "Fiche SkiRadar « Col de Romeyère » (Rencurel), à 0,6 km : même domaine, hors de la distance du rapprochement automatique."
+    },
+    "48e61e5a5a13e0a3393c594d4c444ed302c28300": {
+      "slug": "les-hautes-combes",
+      "skiradar": "le-manon",
+      "remarque": "Fiche SkiRadar « Le Manon » (Septmoncel les Molunes), à 0,4 km : même domaine, nom différent."
     }
   }
 }
