@@ -463,16 +463,6 @@ a.releve {
   background-position: center;
 }
 
-/* Un panneau ouvert en haut de l'écran prend la place de la boussole : elle est masquée. */
-body:has(.recherche:not([hidden])) .maplibregl-ctrl-top-right {
-  display: none;
-}
-@media (max-width: 759px) {
-  body:has(.gestes:not([hidden]), .position:not([hidden])) .maplibregl-ctrl-top-right {
-    display: none;
-  }
-}
-
 /* Prix du forfait */
 .prix {
   display: grid;
@@ -967,4 +957,15 @@ body:has(.recherche:not([hidden])) .maplibregl-ctrl-top-right {
   margin: -0.6rem 0 1rem;
   font-size: 0.95rem;
   color: var(--granit);
+}
+
+/* Les encarts du haut s'ouvrent sous la boussole, qui reste visible. */
+.recherche {
+  top: calc(max(12px, env(safe-area-inset-top)) + 110px);
+}
+@media (max-width: 759px) {
+  .gestes,
+  .position {
+    top: calc(max(12px, env(safe-area-inset-top)) + 110px);
+  }
 }
