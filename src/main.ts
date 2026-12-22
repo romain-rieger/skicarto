@@ -165,7 +165,9 @@ const carte = new maplibregl.Map({
     ],
   },
 });
-carte.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+carte.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+// Boussole séparée, toujours visible : suit l'orientation et l'inclinaison ; un appui remet le nord en haut.
+carte.addControl(new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }), "top-right");
 carte.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
 
 // Ma position : bouton de centrage sur le point GPS (suivi continu) et panneau des mesures.

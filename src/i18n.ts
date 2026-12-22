@@ -98,7 +98,7 @@ export const TEXTES = {
       ["Se déplacer", "clic gauche et glisser"],
       ["Incliner, pivoter", "clic droit et glisser, ou Ctrl et glisser"],
       ["Zoomer", "molette"],
-      ["Revenir au nord", "clic sur la boussole, en bas à droite"],
+      ["Revenir au nord", "clic sur la boussole, en haut à droite"],
     ],
     gestesDoigts: [
       ["Se déplacer", "glisser un doigt"],
@@ -221,7 +221,7 @@ export const TEXTES = {
       ["Pan", "left-click and drag"],
       ["Tilt, rotate", "right-click and drag, or Ctrl and drag"],
       ["Zoom", "scroll wheel"],
-      ["Back to north", "click the compass, bottom right"],
+      ["Back to north", "click the compass, top right"],
     ],
     gestesDoigts: [
       ["Pan", "drag one finger"],
