@@ -35,6 +35,12 @@ for f in ski_areas runs lifts; do curl -s --compressed -o data-raw/$f.geojson ht
 - `donnees/chiffres-officiels-<saison>.csv` : nombre de pistes et km annoncés par les stations
 - `src/` : code de la carte (MapLibre GL JS, TypeScript)
 
+## Licence du code
+
+Copyright 2026 Romain Rieger. Code publié sous licence [PolyForm Noncommercial 1.0.0](LICENSE.md) :
+usage non commercial autorisé, avec la mention de l'auteur ; usage commercial sur accord écrit.
+Les données et fonds de carte restent soumis à leurs propres licences, ci-dessous.
+
 ## Sources et licences
 
 - Pistes et remontées : © contributeurs OpenStreetMap, via OpenSkiMap (licence ODbL)
