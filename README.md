@@ -8,6 +8,7 @@ Application web installable (PWA), sans serveur : site statique + données prép
 - `npm run dev` : lance la carte en local sur http://127.0.0.1:5173
 - `npm run data` : recalcule les données de la carte (`public/data/`) à partir des fichiers OpenSkiMap de `data-raw/`
 - `npm run direct` : récupère le bulletin du jour (ouvertures, neige, nombre de pistes déclaré) depuis skiradar.fr (France) et liftradar.eu (Suisse) dans `public/data/direct.json`
+- `npm run liens` : vérifie les liens vers les sites des stations (OpenStreetMap, SkiRadar, corrections), écrit `donnees/liens-sites.csv` et régénère les données ; un lien cassé est remplacé par le suivant disponible
 - `npm test` : lance les tests (Vitest, dossier `tests/`)
 - `npm run build` : vérifie les types, lance les tests puis produit la version à publier dans `dist/`
 
@@ -28,6 +29,7 @@ for f in ski_areas runs lifts; do curl -s --compressed -o data-raw/$f.geojson ht
 - `scripts/build-data.mjs` : sélection des stations de ski alpin en service en France, en Valais et dans les Alpes vaudoises (contour de la Suisse : swisstopo), rapprochement des stations suisses avec LiftRadar, domaines reliés, pistes et remontées, rapprochement avec SkiRadar
 - `scripts/corrections.json` : corrections manuelles de la sélection (nom, identifiant, fiche SkiRadar, exclusion) et saison en cours
 - `donnees/correspondances-skiradar.csv` : rapprochement automatique stations ↔ fiches SkiRadar, à relire après chaque `npm run data`
+- `donnees/liens-sites.csv` : état de chaque lien (ok, casse, a-verifier) au dernier `npm run liens` ; « a-verifier » regroupe les sites qui filtrent les robots, à ouvrir dans un navigateur
 - `public/data/stations.geojson` : un point par station, chargé à l'ouverture ; `public/data/domaines/<slug>.json` : pistes et remontées d'une station, chargées au zoom
 - `donnees/prix-forfaits-<saison>.csv` : prix des forfaits, relevés une fois par an sur les sites des stations
 - `donnees/chiffres-officiels-<saison>.csv` : nombre de pistes et km annoncés par les stations

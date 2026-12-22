@@ -54,6 +54,24 @@ describe("domaines/<slug>.json : pistes et remontées de chaque station", () => 
   });
 });
 
+describe("liens vers les sites des stations (donnees/liens-sites.csv)", () => {
+  const lignes = fs.readFileSync("donnees/liens-sites.csv", "utf8").replace(/^\uFEFF/, "").trim().split("\n").slice(1).map((l) => l.split(";"));
+  const etat = new Map(lignes.map(([url, e]) => [url, e]));
+  it("a vérifié le lien de chaque station", () => {
+    for (const p of stations.filter((s: any) => s.site)) expect(etat.has(p.site), `${p.slug} ${p.site}`).toBe(true);
+  });
+  it("n'affiche aucun lien cassé", () => {
+    for (const p of stations.filter((s: any) => s.site)) expect(etat.get(p.site), `${p.slug} ${p.site}`).not.toBe("casse");
+  });
+  it("pointe vers le site actuel de l'Alpe du Grand Serre", () => {
+    expect(stations.find((s: any) => s.slug === "l-alpe-du-grand-serre").site).toBe("https://www.matheysine-tourisme.com/fr/alpedugrandserre/");
+  });
+  it("n'envoie pas vers des domaines repris par d'autres sites", () => {
+    const sites = stations.map((s: any) => s.site ?? "");
+    for (const d of ["labresse-brabant.com", "ermitage-resort.com", "alpedugrandserre.info"]) expect(sites.some((u: string) => u.includes(d)), d).toBe(false);
+  });
+});
+
 describe("direct.json", () => {
   it("associe les petits domaines du Vercors et du Jura à leur fiche SkiRadar", () => {
     const attendu: Record<string, string> = { "les-coulmes": "col-de-romeyere", "les-hautes-combes": "le-manon" };

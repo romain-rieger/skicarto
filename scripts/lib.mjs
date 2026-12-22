@@ -325,3 +325,23 @@ export function entreeLiftradar(fiches) {
     forfait: null,
   };
 }
+
+// État d'un lien après une requête : « casse » (domaine disparu, page absente, certificat invalide),
+// « ok », ou « a-verifier » (filtrage des robots, erreur serveur passagère, délai dépassé).
+export function etatLien({ code, erreur }) {
+  if (code === 404 || code === 410) return "casse";
+  if (erreur && /ENOTFOUND|EAI_AGAIN|CERT|TLS|SSL/.test(erreur)) return "casse";
+  if (code >= 200 && code < 400) return "ok";
+  return "a-verifier";
+}
+
+// Lien affiché dans la fiche : correction manuelle, sinon premier lien OpenStreetMap non cassé,
+// sinon site officiel de la fiche SkiRadar (hors sites de mairie), sinon aucun.
+export function choisirSite({ correction, osm = [], skiradar = null }, etats) {
+  if (correction !== undefined) return correction;
+  const vivant = (u) => etats.get(u) !== "casse";
+  const lienOsm = osm.find(vivant);
+  if (lienOsm) return lienOsm;
+  if (skiradar && vivant(skiradar) && !/mairie|\/\/(www\.)?ville-/i.test(skiradar)) return skiradar;
+  return null;
+}

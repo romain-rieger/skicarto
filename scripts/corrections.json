@@ -1,5 +1,5 @@
 {
-  "description": "Corrections manuelles de la sélection automatique (scripts/build-data.mjs), indexées par identifiant OpenSkiMap. Champs possibles : slug, nom, skiradar (identifiant de la fiche skiradar.fr, ou null pour n'en associer aucune), site, exclure (true), remarque.",
+  "description": "Corrections manuelles de la sélection automatique (scripts/build-data.mjs), indexées par identifiant OpenSkiMap. Champs possibles : slug, nom, site (lien vers le site de la station, ou null pour n'en afficher aucun), skiradar (identifiant de la fiche skiradar.fr, ou null pour n'en associer aucune), site, exclure (true), remarque.",
   "saison": "2026-2027",
   "stations": {
     "1164f5d49e7b6c2d5f7ae7db3943116e7e15438e": {
@@ -59,6 +59,56 @@
       "slug": "les-hautes-combes",
       "skiradar": "le-manon",
       "remarque": "Fiche SkiRadar « Le Manon » (Septmoncel les Molunes), à 0,4 km : même domaine, nom différent."
+    },
+    "7fda1758b582daf60bb505e31bc3b7d5e4ce009b": {
+      "slug": "zinal-grimentz",
+      "site": "https://www.valdanniviers.ch/fr/",
+      "remarque": "Ancienne page Grimentz-Zinal du Val d’Anniviers en 404 (12/2026)."
+    },
+    "f794faefad4dcd252c37e231fc7af5592e13e813": {
+      "slug": "morgins",
+      "site": "https://www.regiondentsdumidi.ch/",
+      "remarque": "Ancienne page Morgins de la Région Dents du Midi en 404 (12/2026)."
+    },
+    "86ff67339944ad9153febfb414f0360258e61e62": {
+      "slug": "la-bresse-brabant",
+      "site": "https://www.labresse.net/",
+      "remarque": "Le domaine labresse-brabant.com renvoie vers un site sans rapport (12/2026)."
+    },
+    "1947f55a238d3287908e5ab1a64dcb883e250432": {
+      "slug": "bellefontaine",
+      "site": "https://www.bellefontaine-hautjura.fr/",
+      "remarque": "Ancienne page ski du site de la commune en 404 (12/2026)."
+    },
+    "94e7e317e942365dac346268049b5313b49b9e61": {
+      "slug": "les-egaux-st-hugues",
+      "site": "https://www.chartreuse-tourisme.com/",
+      "remarque": "Le domaine sainthugueslesegaux.com n’existe plus (12/2026)."
+    },
+    "df8ca24d7da9abda4fd7b3dc26d060c629c9dcbc": {
+      "slug": "les-signaraux",
+      "site": null,
+      "remarque": "lessignaraux.fr ne répond plus (12/2026) ; aucun autre site trouvé."
+    },
+    "ac3a0f546311d88ae9da0dc745cca41a4da82d3d": {
+      "slug": "le-schlumpf",
+      "site": "https://www.dolleren.fr/",
+      "remarque": "Certificat invalide sur schlumpf.dolleren.fr (12/2026)."
+    },
+    "ed7674fd13f99e4737a23e460f9d683e2c3d79f6": {
+      "slug": "longchaumois-rosset",
+      "site": null,
+      "remarque": "Certificat invalide sur haut-jura.com (12/2026) ; aucun autre site trouvé."
+    },
+    "8d9f2f55c1ab3db1075c42f8b643f6c386850c75": {
+      "slug": "ventron",
+      "site": "https://ventron.fr/",
+      "remarque": "La page ermitage-resort.com renvoie vers un site sans rapport (12/2026)."
+    },
+    "1774e70952fbf18de7d0d52bc8ab989e67137bb2": {
+      "slug": "les-chosalets-chamonix",
+      "site": "https://www.chamonix.com/",
+      "remarque": "Le lien OpenStreetMap menait à la page du Tourchet."
     }
   }
 }

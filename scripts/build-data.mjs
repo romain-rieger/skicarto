@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import readline from "node:readline";
 import path from "node:path";
-import { affecterLiftradar, dansContour, COULEUR, FAMILLE, distanceBboxKm, hierarchie, lireCsvTexte, nettoyerNom, partZone, rapprocher, simplifierLigne, similarite, slugifier } from "./lib.mjs";
+import { affecterLiftradar, choisirSite, dansContour, COULEUR, FAMILLE, distanceBboxKm, hierarchie, lireCsvTexte, nettoyerNom, partZone, rapprocher, simplifierLigne, similarite, slugifier } from "./lib.mjs";
 
 const RAW = "data-raw";
 const OUT = "public/data";
@@ -181,7 +181,7 @@ const stations = [...affectees.keys()].map((id) => {
       slug,
       nom,
       pays,
-      site: conf.site || p.websites?.[0] || null,
+      site: null, // choisi après le rapprochement SkiRadar (section 4)
       altMin: s.minElevation != null ? Math.round(s.minElevation) : null,
       altMax: s.maxElevation != null ? Math.round(s.maxElevation) : null,
       km: Object.fromEntries(Object.entries(km).map(([k, v]) => [k, Math.round(v)])),
@@ -242,6 +242,27 @@ for (const s of stations) {
   if (p.skiradar || methode === "correction")
     lignes.push([p.slug, p.nom, p.skiradar ?? "", fiches.get(p.skiradar)?.name ?? "", a?.distanceKm ?? "", a?.similarite ?? "", methode].join(";"));
 }
+// Lien vers le site de la station : premier lien OpenStreetMap encore valide, sinon site officiel SkiRadar.
+// L'état des liens vient de donnees/liens-sites.csv (npm run liens) ; un lien absent du tableau est supposé valide.
+const FICHIER_LIENS = "donnees/liens-sites.csv";
+const etatsLiens = new Map(
+  fs.existsSync(FICHIER_LIENS)
+    ? fs.readFileSync(FICHIER_LIENS, "utf8").replace(/^\uFEFF/, "").trim().split("\n").slice(1).map((l) => l.split(";").slice(0, 2))
+    : []
+);
+const liensCandidats = new Set();
+for (const s of stations) {
+  const p = s.properties;
+  const conf = corrections[p.id] || {};
+  const osm = (parId.get(p.id)?.properties.websites ?? []).filter(Boolean);
+  const skiradar = fiches.get(p.skiradar)?.siteOfficiel || null;
+  for (const u of [...osm, skiradar, conf.site]) if (u) liensCandidats.add(u);
+  p.site = choisirSite({ correction: "site" in conf ? conf.site : undefined, osm, skiradar }, etatsLiens);
+}
+fs.writeFileSync(path.join(RAW, "liens-candidats.json"), JSON.stringify([...liensCandidats].sort()));
+const inconnus = [...liensCandidats].filter((u) => !etatsLiens.has(u)).length;
+console.log(`Sites : ${stations.filter((s) => s.properties.site).length} stations avec un lien${inconnus ? `, ${inconnus} liens jamais vérifiés (npm run liens)` : ""}`);
+
 const sansStation = flux.stations.filter((f) => !stations.some((s) => s.properties.skiradar === f.id));
 for (const f of sansStation) lignes.push(["", "", f.id, f.name, "", "", "fiche sans station"].join(";"));
 fs.writeFileSync("donnees/correspondances-skiradar.csv", "\uFEFF" + lignes.join("\n") + "\n");

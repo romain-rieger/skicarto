@@ -1,6 +1,6 @@
 // Préparation des données (scripts/) : lecture des tableaux annuels et du flux SkiRadar.
 import { describe, expect, it } from "vitest";
-import { COULEUR, FAMILLE, entreeDirect, hierarchie, lireCsvTexte, nettoyerNom, affecterLiftradar, dansContour, entreeLiftradar, paysDe, partFrance, partZone, rapprocher, simplifierLigne, slugifier } from "../scripts/lib.mjs";
+import { COULEUR, FAMILLE, choisirSite, etatLien, entreeDirect, hierarchie, lireCsvTexte, nettoyerNom, affecterLiftradar, dansContour, entreeLiftradar, paysDe, partFrance, partZone, rapprocher, simplifierLigne, slugifier } from "../scripts/lib.mjs";
 
 describe("lireCsvTexte", () => {
   const csv = "\uFEFFslug;station;adulte_journee;enfant_ages;remarque\r\nalpe-d-huez;Alpe d'Huez;68;5-12 ans;\r\nla-grave;La Grave;67.5;;non balisé\r\n";
@@ -278,5 +278,45 @@ describe("affecterLiftradar : village au pied du domaine", () => {
   it("rattache une fiche dont le village est à moins de 2 km du cadre des pistes", () => {
     const anzere = { id: "a", nom: "Anzère", bbox: [7.38, 46.3, 7.42, 46.33] };
     expect(affecterLiftradar([anzere], [{ id: "anzere", name: "Anzère", location: { lat: 46.2947, lon: 7.3947 } }]).get("a")).toEqual(["anzere"]);
+  });
+});
+
+describe("etatLien", () => {
+  it("classe comme cassés les domaines disparus, les pages absentes et les certificats invalides", () => {
+    expect(etatLien({ code: null, erreur: "ENOTFOUND" })).toBe("casse");
+    expect(etatLien({ code: 404, erreur: null })).toBe("casse");
+    expect(etatLien({ code: 410, erreur: null })).toBe("casse");
+    expect(etatLien({ code: null, erreur: "ERR_TLS_CERT_ALTNAME_INVALID" })).toBe("casse");
+  });
+  it("garde les sites qui répondent ou qui filtrent les robots", () => {
+    expect(etatLien({ code: 200, erreur: null })).toBe("ok");
+    expect(etatLien({ code: 403, erreur: null })).toBe("a-verifier");
+    expect(etatLien({ code: 500, erreur: null })).toBe("a-verifier");
+    expect(etatLien({ code: null, erreur: "TimeoutError" })).toBe("a-verifier");
+  });
+});
+
+describe("choisirSite", () => {
+  const etats = new Map([
+    ["https://mort.example/", "casse"],
+    ["https://osm.example/", "ok"],
+  ]);
+  it("prend la correction manuelle en priorité, y compris l'absence de lien", () => {
+    expect(choisirSite({ correction: "https://corrige.example/", osm: ["https://osm.example/"], skiradar: null }, etats)).toBe("https://corrige.example/");
+    expect(choisirSite({ correction: null, osm: ["https://osm.example/"], skiradar: null }, etats)).toBeNull();
+  });
+  it("garde le premier lien OpenStreetMap qui n'est pas cassé", () => {
+    expect(choisirSite({ osm: ["https://mort.example/", "https://osm.example/"], skiradar: "https://sr.example/" }, etats)).toBe("https://osm.example/");
+  });
+  it("se rabat sur le site officiel SkiRadar quand le lien OSM est cassé ou absent", () => {
+    expect(choisirSite({ osm: ["https://mort.example/"], skiradar: "https://sr.example/" }, etats)).toBe("https://sr.example/");
+    expect(choisirSite({ osm: [], skiradar: "https://sr.example/" }, etats)).toBe("https://sr.example/");
+  });
+  it("écarte les sites de mairie proposés par SkiRadar", () => {
+    expect(choisirSite({ osm: [], skiradar: "https://mairie.megeve.fr/" }, etats)).toBeNull();
+    expect(choisirSite({ osm: [], skiradar: "http://www.mairie-aussois.com" }, etats)).toBeNull();
+  });
+  it("ne renvoie rien quand tous les liens sont cassés", () => {
+    expect(choisirSite({ osm: ["https://mort.example/"], skiradar: "https://mort.example/" }, etats)).toBeNull();
   });
 });
