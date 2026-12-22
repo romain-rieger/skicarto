@@ -458,8 +458,9 @@ a.releve {
   border-radius: 50%;
 }
 .maplibregl-ctrl-top-right .maplibregl-ctrl button.maplibregl-ctrl-compass .maplibregl-ctrl-icon {
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M15 9V2l6 7V2' fill='none' stroke='%231F2A36' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M18 11l5 11H13z' fill='%23D62828'/%3E%3Cpath d='M13 22h10l-5 12z' fill='%239AA5B1'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M15.5 9.5v-6l5 6v-6' fill='none' stroke='%231F2A36' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M18 11.5l4.5 9h-9z' fill='%23D62828'/%3E%3Cpath d='M13.5 20.5h9l-4.5 11z' fill='%239AA5B1'/%3E%3C/svg%3E");
   background-size: 40px 40px;
+  background-position: center;
 }
 
 /* Prix du forfait */
