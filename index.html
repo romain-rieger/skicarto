@@ -25,6 +25,9 @@
         <button id="bouton-recherche" class="bouton-barre bouton-icone" type="button" aria-controls="recherche" aria-expanded="false" aria-label="Rechercher une station">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
         </button>
+        <button id="bouton-couches" class="bouton-barre bouton-icone" type="button" aria-controls="couches" aria-expanded="false" aria-pressed="false" aria-label="Couches et filtres">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 21 8l-9 5-9-5z M3 12.5l9 5 9-5 M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        </button>
         <button id="bouton-gestes" class="bouton-barre" type="button" aria-controls="gestes" aria-expanded="false">?</button>
         <button id="bouton-3d" class="bouton-barre" type="button" aria-pressed="false">3D</button>
         <button id="bouton-photo" class="bouton-barre" type="button" aria-pressed="false">Aérien</button>
@@ -36,6 +39,20 @@
       <input id="champ-recherche" type="search" autocomplete="off" spellcheck="false" enterkeyhint="go" />
       <ul id="resultats-recherche"></ul>
     </div>
+
+    <aside id="couches" class="couches" hidden aria-labelledby="t-couches">
+      <button id="fermer-couches" class="fermer-gestes" type="button" aria-label="Fermer">&times;</button>
+      <h2 id="t-couches"></h2>
+      <label class="choix-couche"><input id="case-pentes" type="checkbox" /><span id="t-pentes"></span></label>
+      <div id="pentes-detail" hidden></div>
+      <h3 id="t-filtres"></h3>
+      <label class="curseur"><span id="t-filtre-altitude"></span> : <output id="valeur-altitude"></output>
+        <input id="filtre-altitude" type="range" min="0" max="3000" step="100" value="0" /></label>
+      <label class="curseur"><span id="t-filtre-km"></span> : <output id="valeur-km"></output>
+        <input id="filtre-km" type="range" min="0" max="100" step="5" value="0" /></label>
+      <p class="pied-couches"><span id="filtre-nombre" aria-live="polite"></span>
+        <button id="reinitialiser-filtres" type="button"></button></p>
+    </aside>
 
     <div id="bandeau-gps" class="bandeau-gps" hidden>
       <dl id="bandeau-mesures"></dl>

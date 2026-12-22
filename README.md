@@ -58,9 +58,10 @@ Les données et fonds de carte restent soumis à leurs propres licences, ci-dess
 - Pistes et remontées : © contributeurs OpenStreetMap, via OpenSkiMap (licence ODbL)
 - Fond de carte : Plan IGN, Géoplateforme (IGN-F) en France ; carte nationale swisstopo en Suisse, découpée au contour du pays (`src/fond.ts`)
 - Photographies aériennes : BD ORTHO IGN, Géoplateforme (IGN-F) en France ; SWISSIMAGE swisstopo en Suisse
+- Pentes de plus de 30° : IGN, Géoplateforme en France ; swisstopo en Suisse
 - Contour de la Suisse : swissBOUNDARIES3D, swisstopo (API geo.admin.ch), allégé dans `public/data/suisse.json`
 - Relief 3D : Terrain Tiles (AWS Open Data, encodage terrarium), sans clé
-- Prévisions de neige : Open-Meteo (CC BY 4.0), interrogé depuis le navigateur à l’ouverture d’une fiche
+- Prévisions de neige, de temps et de vent : Open-Meteo (CC BY 4.0), interrogé depuis le navigateur à l’ouverture d’une fiche
 - Prix et chiffres officiels : sites des stations (lien source dans chaque ligne des tableaux)
 - Ouvertures, neige et nombre de pistes déclarés : skiradar.fr (déclarations des stations à l'ANMSM), réutilisation avec attribution
 - Ouvertures et neige des stations suisses : liftradar.eu (CC BY 4.0), d'après infosnow.ch et les stations de mesure du SLF

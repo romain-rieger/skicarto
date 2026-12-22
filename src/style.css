@@ -969,3 +969,125 @@ a.releve {
     top: calc(max(12px, env(safe-area-inset-top)) + 110px);
   }
 }
+
+/* Panneau « Couches et filtres », à droite, sous la boussole */
+.couches {
+  position: fixed;
+  z-index: 4;
+  top: calc(max(12px, env(safe-area-inset-top)) + 110px);
+  right: 12px;
+  width: min(320px, calc(100% - 24px));
+  max-height: calc(100% - max(12px, env(safe-area-inset-top)) - 150px);
+  overflow-y: auto;
+  padding: 0.8rem 1rem 0.9rem;
+  color: var(--ardoise);
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(31, 42, 54, 0.28);
+  font: 0.9rem/1.35 var(--police);
+}
+
+.couches[hidden] {
+  display: none;
+}
+
+.couches h2 {
+  margin: 0 2rem 0.6rem 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.couches h3 {
+  margin: 0.9rem 0 0.4rem;
+  padding-top: 0.7rem;
+  font-size: 0.95rem;
+  border-top: 1px solid var(--givre);
+}
+
+.choix-couche {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.choix-couche input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--ardoise);
+}
+
+.couches .note {
+  margin-top: 0.5rem;
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.legende li::before {
+  content: "";
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.3rem;
+  vertical-align: -0.1rem;
+  background: var(--c);
+  border-radius: 2px;
+}
+
+.curseur {
+  display: block;
+  margin-bottom: 0.6rem;
+}
+
+.curseur output {
+  font: 700 1rem var(--police-chiffres);
+  white-space: nowrap;
+}
+
+.curseur input {
+  display: block;
+  width: 100%;
+  margin: 0.3rem 0 0;
+  accent-color: var(--ardoise);
+}
+
+.pied-couches {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.pied-couches button {
+  font: 600 0.85rem var(--police);
+  color: var(--ardoise);
+  background: var(--blanc);
+  border: 1.5px solid var(--ardoise);
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+
+.previsions .ciel td {
+  font-size: 1.1rem;
+}
+
+/* Six boutons dans la barre : resserrés sur les très petits écrans */
+@media (max-width: 365px) {
+  .marque {
+    display: none;
+  }
+
+  .commandes {
+    margin-left: auto;
+  }
+}

@@ -26,6 +26,9 @@ import {
   pistesOuvertes,
   prixAffiches,
   rechercherStations,
+  categorieTemps,
+  filtrerStations,
+  ICONES_TEMPS,
   stationsVisibles,
   type Bulletin,
   type Comptage,
@@ -149,6 +152,23 @@ const carte = new maplibregl.Map({
         maxzoom: 19,
         attribution: `${IGN} | ${ATTRIBUTION_SWISSTOPO}`,
       },
+      // Pentes de plus de 30° : IGN en France, swisstopo en Suisse ; tuiles transparentes ailleurs.
+      pentesFrance: {
+        type: "raster",
+        tiles: [
+          "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN&STYLE=normal&TILEMATRIXSET=PM_0_16&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png",
+        ],
+        tileSize: 256,
+        maxzoom: 16,
+        bounds: [-5.2, 41.3, 9.6, 51.1],
+      },
+      pentesSuisse: {
+        type: "raster",
+        tiles: ["https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.hangneigung-ueber_30/default/current/3857/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        maxzoom: 17,
+        bounds: [5.9, 45.8, 10.5, 47.8],
+      },
       // Relief : modèle numérique de terrain libre (Terrain Tiles, AWS Open Data), encodage « terrarium ».
       relief: {
         type: "raster-dem",
@@ -162,6 +182,8 @@ const carte = new maplibregl.Map({
     layers: [
       { id: "plan", type: "raster", source: "plan", paint: { "raster-saturation": -0.35 } },
       { id: "photo", type: "raster", source: "photo", layout: { visibility: "none" } },
+      { id: "pentes-france", type: "raster", source: "pentesFrance", layout: { visibility: "none" }, paint: { "raster-opacity": 0.55 } },
+      { id: "pentes-suisse", type: "raster", source: "pentesSuisse", layout: { visibility: "none" }, paint: { "raster-opacity": 0.55 } },
     ],
   },
 });
@@ -204,6 +226,8 @@ const couleurPiste: maplibregl.ExpressionSpecification = [
   COULEURS_PISTES.autre,
 ];
 
+let toutesStations: GeoJSON.Feature[] = [];
+
 async function chargerDonnees() {
   const attribution =
     '<a href="https://openskimap.org" target="_blank" rel="noopener">OpenSkiMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
@@ -215,6 +239,7 @@ async function chargerDonnees() {
   if (!reponse.ok) throw new Error(`stations.geojson : ${reponse.status}`);
   const geo = await reponse.json();
   stations = geo.features.map((f: { properties: Station }) => f.properties);
+  toutesStations = geo.features;
   // Au zoom éloigné, les stations proches se regroupent en une pastille qui donne leur nombre.
   carte.addSource("stations", { type: "geojson", data: geo, cluster: true, clusterMaxZoom: 7, clusterRadius: 38 });
 
@@ -397,6 +422,8 @@ interface Previsions {
   neigeBas: number[];
   tMin: number[];
   tMax: number[];
+  temps: number[];
+  vent: number[];
 }
 const previsions = new Map<string, { donnees: Previsions | null; lu: number }>();
 const enCours = new Set<string>();
@@ -413,7 +440,7 @@ async function chargerPrevisions(s: Station) {
       latitude: `${lat},${lat}`,
       longitude: `${lon},${lon}`,
       elevation: `${haut},${bas}`,
-      daily: "snowfall_sum,temperature_2m_min,temperature_2m_max",
+      daily: "snowfall_sum,temperature_2m_min,temperature_2m_max,weather_code,wind_speed_10m_max",
       timezone: "Europe/Paris",
       forecast_days: "5",
     });
@@ -428,6 +455,8 @@ async function chargerPrevisions(s: Station) {
       neigeBas: b.daily.snowfall_sum,
       tMin: h.daily.temperature_2m_min,
       tMax: h.daily.temperature_2m_max,
+      temps: h.daily.weather_code,
+      vent: h.daily.wind_speed_10m_max,
     };
   } catch (err) {
     console.warn("Prévisions indisponibles", err);
@@ -455,15 +484,21 @@ function rendrePrevisions(s: Station): { tableau: string; note: string } {
     return c.fort ? `<span class="fort">${c.texte}</span>` : c.texte;
   };
   const colonnes = (f: (i: number) => string) => p.jours.map((_, i) => `<td>${f(i)}</td>`).join("");
+  const icone = (i: number) => {
+    const c = categorieTemps(p.temps[i]);
+    return c ? `<span role="img" aria-label="${t.temps[c]}" title="${t.temps[c]}">${ICONES_TEMPS[c]}</span>` : "–";
+  };
   return {
     tableau: `<table>
       <thead><tr><th scope="col">${t.previsions}</th>${p.jours
         .map((d, i) => `<th scope="col">${i === 0 ? t.aujourdhuiCourt : jour.format(new Date(d + "T00:00:00Z"))}</th>`)
         .join("")}</tr></thead>
       <tbody>
+        <tr class="ciel"><th scope="row">${t.tempsLigne}</th>${colonnes(icone)}</tr>
         <tr><th scope="row">${t.neigeHaut}</th>${colonnes((i) => cm(p.neigeHaut[i]))}</tr>
         <tr><th scope="row">${t.neigeBas}</th>${colonnes((i) => cm(p.neigeBas[i]))}</tr>
         <tr class="temp"><th scope="row">${t.tempHaut}</th>${colonnes((i) => `${degres(p.tMin[i])}/${degres(p.tMax[i])}°`)}</tr>
+        <tr class="temp"><th scope="row">${t.ventHaut}</th>${colonnes((i) => (p.vent[i] == null ? "–" : String(Math.round(p.vent[i]))))}</tr>
       </tbody>
     </table>`,
     note: `${t.notePrevisions(nf().format(s.altMax ?? 2500), nf().format(s.altMin ?? 1500))}
@@ -764,6 +799,7 @@ function rendreGestes() {
 }
 
 function afficherGestes(visible: boolean) {
+  if (visible) afficherCouches(false);
   gestes.hidden = !visible;
   boutonGestes.setAttribute("aria-expanded", String(visible));
 }
@@ -841,6 +877,7 @@ function rendreRecherche() {
 }
 
 function afficherRecherche(visible: boolean) {
+  if (visible) afficherCouches(false);
   panneauRecherche.hidden = !visible;
   boutonRecherche.setAttribute("aria-expanded", String(visible));
   if (visible) {
@@ -868,6 +905,86 @@ resultatsRecherche.addEventListener("click", (e) => {
   if (bouton) choisirStation(trouvees[Number(bouton.dataset.indice)]);
 });
 
+// Couches et filtres : pentes de plus de 30°, stations selon leur altitude et leurs km de pistes.
+const panneauCouches = document.getElementById("couches")!;
+const boutonCouches = document.getElementById("bouton-couches")!;
+const casePentes = document.getElementById("case-pentes") as HTMLInputElement;
+const filtreAltitude = document.getElementById("filtre-altitude") as HTMLInputElement;
+const filtreKm = document.getElementById("filtre-km") as HTMLInputElement;
+
+const filtresChoisis = () => ({ altMin: Number(filtreAltitude.value), kmMin: Number(filtreKm.value) });
+
+function rendreCouches() {
+  const t = TEXTES[langue];
+  const texte = (id: string, v: string) => (document.getElementById(id)!.textContent = v);
+  texte("t-couches", t.couches);
+  texte("t-pentes", t.pentes);
+  texte("t-filtres", t.filtresTitre);
+  texte("t-filtre-altitude", t.filtreAltitude);
+  texte("t-filtre-km", t.filtreKm);
+  texte("reinitialiser-filtres", t.reinitialiser);
+  boutonCouches.setAttribute("aria-label", t.couches);
+  boutonCouches.setAttribute("title", t.couches);
+  document.getElementById("fermer-couches")!.setAttribute("aria-label", t.fermer);
+
+  const { altMin, kmMin } = filtresChoisis();
+  texte("valeur-altitude", `${nf().format(altMin)} m`);
+  texte("valeur-km", `${nf().format(kmMin)} km`);
+  texte("filtre-nombre", stations.length ? t.filtreNombre(filtrerStations(stations, filtresChoisis()).length, stations.length) : "");
+
+  const detail = document.getElementById("pentes-detail")!;
+  detail.hidden = !casePentes.checked;
+  const lien = (url: string, nom: string) => `<a href="${url}" target="_blank" rel="noopener">${nom}</a>`;
+  detail.innerHTML = `<ul class="legende">
+      <li style="--c:#f0e64b">30–35°</li><li style="--c:#e8792f">35–40°</li><li style="--c:#d6285e">40–45°</li>
+      <li style="--c:#c58bb7">45° +</li><li style="--c:#4d4d4d">50° + (${t.pentesSuisse})</li>
+    </ul>
+    <p class="note">${t.pentesAvertissement}
+      ${lien("https://meteofrance.com/meteo-montagne", t.bulletinFrance)} ·
+      ${lien("https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/", t.bulletinSuisse)}</p>`;
+
+  // Le bouton reste enfoncé tant qu'une couche ou un filtre modifie la carte.
+  boutonCouches.setAttribute("aria-pressed", String(casePentes.checked || altMin > 0 || kmMin > 0));
+}
+
+function appliquerFiltres() {
+  const source = carte.getSource("stations") as maplibregl.GeoJSONSource | undefined;
+  // La source est refaite, et non filtrée à l'affichage, pour que les pastilles comptent juste.
+  const gardees = new Set(filtrerStations(stations, filtresChoisis()).map((s) => s.id));
+  source?.setData({
+    type: "FeatureCollection",
+    features: toutesStations.filter((f) => gardees.has((f.properties as Station).id)),
+  });
+  rendreCouches();
+}
+
+function appliquerPentes() {
+  // Carte pas encore prête : le choix est appliqué à la fin du chargement.
+  if (carte.getLayer("pentes-france"))
+    for (const id of ["pentes-france", "pentes-suisse"]) carte.setLayoutProperty(id, "visibility", casePentes.checked ? "visible" : "none");
+  rendreCouches();
+}
+
+function afficherCouches(visible: boolean) {
+  panneauCouches.hidden = !visible;
+  boutonCouches.setAttribute("aria-expanded", String(visible));
+  if (visible) {
+    afficherGestes(false);
+    afficherRecherche(false);
+    rendreCouches();
+  }
+}
+
+boutonCouches.addEventListener("click", () => afficherCouches(panneauCouches.hidden === true));
+document.getElementById("fermer-couches")!.addEventListener("click", () => afficherCouches(false));
+casePentes.addEventListener("change", appliquerPentes);
+filtreAltitude.addEventListener("input", appliquerFiltres);
+filtreKm.addEventListener("input", appliquerFiltres);
+document.getElementById("reinitialiser-filtres")!.addEventListener("click", () => {
+  filtreAltitude.value = filtreKm.value = "0";
+  appliquerFiltres();
+});
+
 function appliquerLangue() {
   const t = TEXTES[langue];
   document.documentElement.lang = langue;
@@ -885,6 +1002,7 @@ function appliquerLangue() {
   champRecherche.setAttribute("aria-label", t.rechercher);
   if (!panneauRecherche.hidden) rendreRecherche();
   rendreGestes();
+  rendreCouches();
   if (!panneauPosition.hidden) rendrePosition();
   rendreBandeau();
   document.getElementById("masquer-bandeau")!.setAttribute("aria-label", t.masquerBandeau);
@@ -918,6 +1036,8 @@ document.addEventListener("keydown", (e) => {
 carte.on("load", async () => {
   try {
     await chargerDonnees();
+    appliquerPentes();
+    appliquerFiltres();
     void chargerDirect();
   } catch (err) {
     console.error(err);

@@ -183,6 +183,37 @@ export function stationsVisibles<T extends { bbox: number[] }>(stations: T[], vu
   return stations.filter((x) => x.bbox[0] <= e && x.bbox[2] >= o && x.bbox[1] <= n && x.bbox[3] >= s);
 }
 
+// Filtres des stations : altitude du haut du domaine et km de pistes, au minimum (0 : pas de filtre).
+export interface Filtres {
+  altMin: number;
+  kmMin: number;
+}
+export function filtrerStations<T extends { altMax: number | null; kmTotal: number }>(stations: T[], f: Filtres): T[] {
+  return stations.filter((x) => (f.altMin <= 0 || (x.altMax ?? 0) >= f.altMin) && x.kmTotal >= f.kmMin);
+}
+
+// Temps du jour d'après le code météo de l'OMM, renvoyé par Open-Meteo.
+export type Temps = "soleil" | "eclaircies" | "couvert" | "brouillard" | "pluie" | "neige" | "orage";
+export const ICONES_TEMPS: Record<Temps, string> = {
+  soleil: "☀️",
+  eclaircies: "⛅",
+  couvert: "☁️",
+  brouillard: "🌫️",
+  pluie: "🌧️",
+  neige: "🌨️",
+  orage: "⛈️",
+};
+export function categorieTemps(code: number | null | undefined): Temps | null {
+  if (code == null) return null;
+  if (code === 0) return "soleil";
+  if (code <= 2) return "eclaircies";
+  if (code === 3) return "couvert";
+  if (code === 45 || code === 48) return "brouillard";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "neige";
+  if (code >= 95) return "orage";
+  return code >= 51 ? "pluie" : null;
+}
+
 // Recherche par nom, sans tenir compte des accents ni des majuscules :
 // noms qui commencent par le texte d'abord, puis les plus grands domaines.
 const sansAccent = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

@@ -1,6 +1,6 @@
 // Règles d'affichage de la fiche station (fonctions pures, sans carte ni navigateur).
 import { describe, expect, it } from "vitest";
-import { celluleNeige, comptagePistes, comptageRemontees, degres, echapper, formaterEuros, formaterPrix, classerTuile, lienSur, partOuverte, pistesOuvertes, PALIERS_PASTILLE, expressionRayon, prixAffiches, rayonPastille, rechercherStations, stationsVisibles } from "../src/logique";
+import { celluleNeige, comptagePistes, comptageRemontees, degres, echapper, formaterEuros, formaterPrix, classerTuile, lienSur, partOuverte, pistesOuvertes, PALIERS_PASTILLE, expressionRayon, prixAffiches, rayonPastille, rechercherStations, stationsVisibles, categorieTemps, filtrerStations } from "../src/logique";
 
 const osm = { verte: 14, bleue: 45, rouge: 18, noire: 11 };
 const station = (officiel: any = null) => ({ officiel, pistesOsm: osm, kmTotal: 180.4 });
@@ -242,5 +242,36 @@ describe("classerTuile : position d'une tuile de carte par rapport à la Suisse"
   });
   it("dit « bord » pour une tuile coupée par le contour", () => {
     expect(classerTuile(8, 132, 90, carre)).toBe("bord");
+  });
+});
+
+describe("filtrerStations", () => {
+  const liste = [
+    { nom: "grande", altMax: 3400, kmTotal: 200 },
+    { nom: "petite", altMax: 1400, kmTotal: 4 },
+    { nom: "inconnue", altMax: null, kmTotal: 30 },
+  ];
+  const noms = (altMin: number, kmMin: number) => filtrerStations(liste, { altMin, kmMin }).map((s) => s.nom);
+  it("garde toutes les stations sans filtre, même d'altitude inconnue", () => {
+    expect(noms(0, 0)).toEqual(["grande", "petite", "inconnue"]);
+  });
+  it("écarte les altitudes trop basses ou inconnues", () => {
+    expect(noms(2000, 0)).toEqual(["grande"]);
+  });
+  it("cumule les deux filtres, bornes comprises", () => {
+    expect(noms(1400, 4)).toEqual(["grande", "petite"]);
+    expect(noms(0, 30)).toEqual(["grande", "inconnue"]);
+  });
+});
+
+describe("categorieTemps : codes météo d'Open-Meteo", () => {
+  it("classe les codes courants", () => {
+    expect([0, 2, 3, 48, 63, 81, 75, 86, 95].map(categorieTemps)).toEqual(
+      ["soleil", "eclaircies", "couvert", "brouillard", "pluie", "pluie", "neige", "neige", "orage"]
+    );
+  });
+  it("n'invente rien sans code connu", () => {
+    expect(categorieTemps(undefined)).toBeNull();
+    expect(categorieTemps(10)).toBeNull();
   });
 });
