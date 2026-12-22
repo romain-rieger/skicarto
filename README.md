@@ -24,6 +24,8 @@ Téléchargement des fichiers OpenSkiMap (environ 1 Go, à refaire au plus une f
 for f in ski_areas runs lifts; do curl -s --compressed -o data-raw/$f.geojson https://tiles.openskimap.org/geojson/$f.geojson; done
 ```
 
+Fréquentation : GoatCounter (sans cookies), tableau de bord sur https://skicarto.goatcounter.com.
+
 ## Organisation
 
 - `scripts/build-data.mjs` : sélection des stations de ski alpin en service en France, en Valais et dans les Alpes vaudoises (contour de la Suisse : swisstopo), rapprochement des stations suisses avec LiftRadar, domaines reliés, pistes et remontées, rapprochement avec SkiRadar
