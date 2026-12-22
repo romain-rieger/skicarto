@@ -463,6 +463,16 @@ a.releve {
   background-position: center;
 }
 
+/* Un panneau ouvert en haut de l'écran prend la place de la boussole : elle est masquée. */
+body:has(.recherche:not([hidden])) .maplibregl-ctrl-top-right {
+  display: none;
+}
+@media (max-width: 759px) {
+  body:has(.gestes:not([hidden]), .position:not([hidden])) .maplibregl-ctrl-top-right {
+    display: none;
+  }
+}
+
 /* Prix du forfait */
 .prix {
   display: grid;
