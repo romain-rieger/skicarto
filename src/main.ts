@@ -36,6 +36,7 @@ import {
   type Direct,
   type Officiel,
 } from "./logique";
+import { RELIEF } from "./relief";
 import { lienSms, majRecord, mesuresBandeau, texteAlerte, vitesseKmh, type Point, type RecordJour } from "./position";
 
 // Données d'une station, telles que produites par scripts/build-data.mjs.
@@ -169,13 +170,13 @@ const carte = new maplibregl.Map({
         maxzoom: 17,
         bounds: [5.9, 45.8, 10.5, 47.8],
       },
-      // Relief : modèle numérique de terrain libre (Terrain Tiles, AWS Open Data), encodage « terrarium ».
+      // Relief 3D : source et niveau de détail maximal dans src/relief.ts.
       relief: {
         type: "raster-dem",
-        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+        tiles: [RELIEF.url],
         encoding: "terrarium",
         tileSize: 256,
-        maxzoom: 15,
+        maxzoom: RELIEF.maxzoom,
         attribution: '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>',
       },
     },

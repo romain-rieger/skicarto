@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "data": "node scripts/build-data.mjs",
     "direct": "node scripts/build-direct.mjs",
+    "relief": "node scripts/verifier-relief.mjs",
     "liens": "node scripts/build-data.mjs && node scripts/verifier-liens.mjs && node scripts/build-data.mjs",
     "test": "vitest run"
   },

@@ -19,6 +19,7 @@ Application web installable (PWA), sans serveur : site statique + données prép
 - `npm run data` : recalcule les données de la carte (`public/data/`) à partir des fichiers OpenSkiMap de `data-raw/`
 - `npm run direct` : récupère le bulletin du jour (ouvertures, neige, nombre de pistes déclaré) depuis skiradar.fr (France) et liftradar.eu (Suisse) dans `public/data/direct.json`
 - `npm run liens` : vérifie les liens vers les sites des stations (OpenStreetMap, SkiRadar, corrections), écrit `donnees/liens-sites.csv` et régénère les données ; un lien cassé est remplacé par le suivant disponible
+- `npm run relief` : vérifie que le relief 3D n’a pas de tuile vide autour des stations (télécharge les tuiles)
 - `npm test` : lance les tests (Vitest, dossier `tests/`)
 - `npm run build` : vérifie les types, lance les tests puis produit la version à publier dans `dist/`
 
