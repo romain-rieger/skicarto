@@ -1091,3 +1091,9 @@ a.releve {
     margin-left: auto;
   }
 }
+
+.lien-confidentialite {
+  display: inline-block;
+  margin-top: 0.6rem;
+  color: var(--granit);
+}

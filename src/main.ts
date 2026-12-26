@@ -791,6 +791,7 @@ const gestes = document.getElementById("gestes")!;
 function rendreGestes() {
   const t = TEXTES[langue];
   document.getElementById("t-gestes")!.textContent = t.gestesTitre;
+  document.getElementById("lien-confidentialite")!.textContent = t.confidentialite;
   boutonGestes.setAttribute("aria-label", t.gestesTitre);
   boutonGestes.setAttribute("title", t.gestesTitre);
   document.getElementById("fermer-gestes")!.setAttribute("aria-label", t.fermer);

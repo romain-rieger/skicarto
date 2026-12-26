@@ -1,10 +1,11 @@
 // Récupère le bulletin du jour (ouvertures et hauteur de neige) et le prix du forfait de chaque station.
 // Sources : France : flux public SkiRadar (https://skiradar.fr), qui reprend les déclarations
-// des stations à l'ANMSM ou leur propre bulletin, données réutilisables avec attribution ;
+// des stations à l'ANMSM ou leur propre bulletin. Licence du flux : altitudes, pistes et prix, avec
+// attribution ; les ouvertures et la neige n'y figurent pas (accord demandé à SkiRadar le 26/12/2026) ;
 // Suisse : LiftRadar (https://liftradar.eu, CC BY 4.0), d'après infosnow.ch et les stations de mesure du SLF.
 // Les stations et leur fiche SkiRadar viennent de public/data/stations.geojson (npm run data).
 // Sortie : public/data/direct.json, lu par la carte.
-// Usage : npm run direct (lancé toutes les 30 min par la tâche programmée de publication).
+// Usage : npm run direct (lancé toutes les heures par la tâche programmée de publication).
 
 import fs from "node:fs";
 import { entreeDirect, entreeLiftradar } from "./lib.mjs";
@@ -36,7 +37,8 @@ for (const s of stations) {
 const precedent = fs.existsSync(SORTIE) ? JSON.parse(fs.readFileSync(SORTIE, "utf8")).stations : {};
 let suisses = 0;
 try {
-  const r = await fetch(LIFTRADAR, { headers: { Accept: "application/json", "User-Agent": "SkiCarto (carte des stations)" } });
+  // LiftRadar demande une adresse de contact dans les requêtes automatiques.
+  const r = await fetch(LIFTRADAR, { headers: { Accept: "application/json", "User-Agent": "SkiCarto (carte des stations ; googleplay.proofread954@passmail.net)" } });
   if (!r.ok) throw new Error(String(r.status));
   const parIdLR = new Map((await r.json()).resorts.map((f) => [f.id, f]));
   for (const s of stations) {

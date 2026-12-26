@@ -26,7 +26,7 @@ Application web installable (PWA), sans serveur : site statique + données prép
 ## Publication
 
 Le site est publié sur GitHub Pages par `.github/workflows/publier.yml` :
-à chaque envoi sur `main`, et toutes les 30 minutes pour rafraîchir le bulletin du jour.
+à chaque envoi sur `main`, et toutes les heures pour rafraîchir le bulletin du jour.
 L'appli est installable (PWA) : `public/manifest.webmanifest`, `public/sw.js`, icônes dans `public/icones/`.
 
 Téléchargement des fichiers OpenSkiMap (environ 1 Go, à refaire au plus une fois par jour) :
@@ -48,6 +48,8 @@ Fréquentation : GoatCounter (sans cookies), tableau de bord sur https://skicart
 - `donnees/chiffres-officiels-<saison>.csv` : nombre de pistes et km annoncés par les stations
 - `src/` : code de la carte (MapLibre GL JS, TypeScript)
 
+Politique de confidentialité : `public/confidentialite.html`, à mettre à jour si un service tiers est ajouté.
+
 ## Licence du code
 
 Copyright 2026 Romain Rieger. Code publié sous licence [PolyForm Noncommercial 1.0.0](LICENSE.md) :
@@ -64,7 +66,7 @@ Les données et fonds de carte restent soumis à leurs propres licences, ci-dess
 - Relief 3D : Terrain Tiles (AWS Open Data, encodage terrarium), sans clé
 - Prévisions de neige, de temps et de vent : Open-Meteo (CC BY 4.0), interrogé depuis le navigateur à l’ouverture d’une fiche
 - Prix et chiffres officiels : sites des stations (lien source dans chaque ligne des tableaux)
-- Ouvertures, neige et nombre de pistes déclarés : skiradar.fr (déclarations des stations à l'ANMSM), réutilisation avec attribution
+- Ouvertures, neige et nombre de pistes déclarés : skiradar.fr (déclarations des stations à l'ANMSM). La licence du flux couvre les altitudes, les pistes et les prix, avec attribution ; les ouvertures et la neige n'y figurent pas (accord demandé le 26/12/2026)
 - Ouvertures et neige des stations suisses : liftradar.eu (CC BY 4.0), d'après infosnow.ch et les stations de mesure du SLF
 
 ## Nombre de pistes affiché

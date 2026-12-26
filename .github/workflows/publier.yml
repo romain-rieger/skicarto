@@ -1,6 +1,6 @@
 # Construit, teste et publie SkiCarto sur GitHub Pages.
 # - à chaque envoi sur main ;
-# - toutes les 30 minutes, pour rafraîchir les ouvertures et la neige (scripts/build-direct.mjs) ;
+# - toutes les heures (LiftRadar demande au plus une lecture par heure), pour rafraîchir les ouvertures et la neige (scripts/build-direct.mjs) ;
 # - à la demande (onglet Actions → « Publier » → Run workflow).
 name: Publier
 
@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
